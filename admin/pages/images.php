@@ -10,7 +10,7 @@ require_once __DIR__ . '/../modules/ExistingContentImporter.php';
 
 // Verificar autenticação
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 

@@ -1,0 +1,15 @@
+# ChiapettaDev
+
+> Portfólio profissional e blog sobre desenvolvimento web, Python, Linux, APIs, automações, inteligência artificial e carreira em tecnologia.
+
+## Páginas públicas principais
+
+- [Página inicial](https://chiapetta.dev/): apresentação, habilidades, projetos e formulário de orçamento.
+- [Serviços](https://chiapetta.dev/servicos/): sites, sistemas web, APIs, integrações, automações, manutenção e consultoria técnica.
+- [Blog](https://chiapetta.dev/blog/): artigos sobre desenvolvimento de software, inteligência artificial, carreira e tecnologia.
+- [Feed do blog](https://chiapetta.dev/blog/feed.xml): publicações recentes em RSS.
+- [Sitemap](https://chiapetta.dev/sitemap.xml): lista atualizada das páginas públicas.
+
+## Uso por ferramentas de IA
+
+O conteúdo público pode ser rastreado, resumido e citado com atribuição e link para a página original. Áreas administrativas, autenticação, bancos de dados, backups e arquivos internos não são conteúdo público.

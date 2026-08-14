@@ -11,13 +11,24 @@ require_once __DIR__ . '/../modules/ExistingContentImporter.php';
 
 // Verificar autenticação
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
 $user = Auth::getCurrentUser();
 $message = '';
 $messageType = '';
+
+if (empty($_SESSION['posts_csrf_token'])) {
+    $_SESSION['posts_csrf_token'] = bin2hex(random_bytes(24));
+}
+$csrfToken = $_SESSION['posts_csrf_token'];
+
+if (!empty($_SESSION['posts_flash'])) {
+    $message = (string) ($_SESSION['posts_flash']['message'] ?? '');
+    $messageType = (string) ($_SESSION['posts_flash']['type'] ?? 'success');
+    unset($_SESSION['posts_flash']);
+}
 
 ExistingContentImporter::ensureImported();
 
@@ -134,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     if ($_POST['action'] === 'create') {
                         $postId = $result['id'];
-                        header('Location: /admin/pages/posts.php');
+                        header('Location: /admin/posts');
                         exit;
                     }
                 } else {
@@ -145,11 +156,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } elseif ($_POST['action'] === 'delete') {
-            $postId = intval($_POST['post_id'] ?? 0);
-            $result = Post::delete($postId, $user['id']);
+            $submittedToken = (string) ($_POST['csrf_token'] ?? '');
+
+            if (!hash_equals($csrfToken, $submittedToken)) {
+                $result = ['success' => false, 'message' => 'Não foi possível validar a exclusão. Atualize a página e tente novamente.'];
+            } else {
+                $postId = intval($_POST['post_id'] ?? 0);
+                $result = Post::delete($postId, $user['id']);
+            }
 
             if ($result['success']) {
-                header('Location: /admin/pages/posts.php');
+                $_SESSION['posts_flash'] = [
+                    'message' => $result['message'],
+                    'type' => 'success'
+                ];
+                header('Location: /admin/posts');
                 exit;
             } else {
                 $message = $result['message'];
@@ -171,7 +192,7 @@ $post = null;
 if ($editId > 0) {
     $post = Post::getById($editId);
     if (!$post || ($post['author_id'] !== $user['id'] && !Auth::hasPermission('admin'))) {
-        header('Location: /admin/pages/posts.php');
+        header('Location: /admin/posts');
         exit;
     }
 }
@@ -355,6 +376,11 @@ if (!$editId && !$isNew) {
                 color: var(--accent);
             }
 
+            .badge-scheduled {
+                background: rgba(91, 141, 239, 0.2);
+                color: #8fb3ff;
+            }
+
             .badge-draft {
                 background: rgba(255, 193, 7, 0.2);
                 color: #ffc107;
@@ -429,7 +455,7 @@ if (!$editId && !$isNew) {
     <div class="container">
             <div class="header">
                 <h1><i class="fas fa-file-alt"></i> Posts</h1>
-                <a href="/admin/pages/posts.php?new=1" class="btn-primary">
+                <a href="/admin/posts?new=1" class="btn-primary">
                     <i class="fas fa-plus"></i>Novo Post
                 </a>
             </div>
@@ -466,7 +492,7 @@ if (!$editId && !$isNew) {
                                     <td><?= date('d/m/Y H:i', strtotime($draft['updated_at'])) ?></td>
                                     <td>
                                         <div class="action-buttons">
-                                            <a href="/admin/pages/posts.php?new=1&amp;autosave=<?= rawurlencode($draft['token']) ?>" class="btn-small btn-edit">
+                                            <a href="/admin/posts?new=1&amp;autosave=<?= rawurlencode($draft['token']) ?>" class="btn-small btn-edit">
                                                 <i class="fas fa-pen"></i> Continuar editando
                                             </a>
                                         </div>
@@ -483,7 +509,7 @@ if (!$editId && !$isNew) {
                                     </td>
                                     <td>
                                         <span class="badge badge-<?= $p['status'] ?>">
-                                            <?= $p['status'] === 'published' ? 'Publicado' : 'Rascunho' ?>
+                                            <?= $p['status'] === 'published' ? 'Publicado' : ($p['status'] === 'scheduled' ? 'Agendado' : 'Rascunho') ?>
                                         </span>
                                     </td>
                                     <td>
@@ -495,14 +521,20 @@ if (!$editId && !$isNew) {
                                     <td><?= date('d/m/Y', strtotime($p['created_at'])) ?></td>
                                     <td>
                                         <div class="action-buttons">
-                                            <a href="/admin/pages/posts.php?edit=<?= $p['id'] ?>" class="btn-small btn-edit">
+                                            <a href="/admin/posts?edit=<?= $p['id'] ?>" class="btn-small btn-edit">
                                                 <i class="fas fa-edit"></i> Editar
                                             </a>
-                                            <form method="POST" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja deletar este post?');">
+                                            <form method="POST" style="display: inline;" onsubmit="return confirm(<?= htmlspecialchars(json_encode(
+                                                $p['status'] === 'published'
+                                                    ? 'Excluir o post publicado “' . $p['title'] . '”? Ele deixará de ficar disponível no blog.'
+                                                    : 'Excluir o rascunho “' . $p['title'] . '”?',
+                                                JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT
+                                            ), ENT_QUOTES, 'UTF-8') ?>);">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="post_id" value="<?= $p['id'] ?>">
-                                                <button type="submit" class="btn-small btn-delete">
-                                                    <i class="fas fa-trash"></i> Deletar
+                                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                                <button type="submit" class="btn-small btn-delete" aria-label="Excluir <?= htmlspecialchars($p['title'], ENT_QUOTES, 'UTF-8') ?>">
+                                                    <i class="fas fa-trash"></i> Excluir
                                                 </button>
                                             </form>
                                         </div>
@@ -515,7 +547,7 @@ if (!$editId && !$isNew) {
             <?php else: ?>
                 <div style="text-align: center; padding: 3rem; background: var(--secondary); border-radius: 12px;">
                     <p style="color: var(--text-muted); margin-bottom: 1rem;">Nenhum post criado ainda</p>
-                    <a href="/admin/pages/posts.php?new=1" class="btn-primary">
+                    <a href="/admin/posts?new=1" class="btn-primary">
                         <i class="fas fa-plus"></i>Criar Primeiro Post
                     </a>
                 </div>
@@ -1017,7 +1049,7 @@ if (!$editId && !$isNew) {
             </div>
             <div class="wp-editor-header-actions">
                 <span class="post-save-state" id="postSaveState"><i class="fas fa-check-circle"></i> Tudo salvo</span>
-                <a href="/admin/pages/posts.php" class="btn-cancel">
+                <a href="/admin/posts" class="btn-cancel">
                     <i class="fas fa-arrow-left"></i>Voltar
                 </a>
                 <?php if ($post && ($post['status'] ?? '') === 'published'): ?>
@@ -1143,12 +1175,13 @@ if (!$editId && !$isNew) {
                             <div class="wp-publish-state">
                                 <div class="status-line">
                                     <strong>Status</strong>
-                                    <span class="status-meta" id="statusMeta"><?= (($post['status'] ?? 'draft') === 'published') ? 'Publicado' : 'Rascunho' ?></span>
+                                    <span class="status-meta" id="statusMeta"><?= (($post['status'] ?? 'draft') === 'published') ? 'Publicado' : ((($post['status'] ?? 'draft') === 'scheduled') ? 'Agendado' : 'Rascunho') ?></span>
                                 </div>
                                 <div class="form-group">
                                     <label for="status">Estado</label>
                                     <select id="status" name="status">
                                         <option value="draft" <?= (!$post || $post['status'] === 'draft') ? 'selected' : '' ?>>Rascunho</option>
+                                        <option value="scheduled" <?= ($post && $post['status'] === 'scheduled') ? 'selected' : '' ?>>Agendado</option>
                                         <option value="published" <?= ($post && $post['status'] === 'published') ? 'selected' : '' ?>>Publicado</option>
                                     </select>
                                 </div>
@@ -1230,7 +1263,7 @@ if (!$editId && !$isNew) {
                             <div class="form-group">
                                 <div class="post-category-heading">
                                     <span>Selecione uma ou mais categorias</span>
-                                    <a href="/admin/pages/categories.php" target="_blank" rel="noopener">
+                                    <a href="/admin/categorias" target="_blank" rel="noopener">
                                         <i class="fas fa-gear"></i> Gerenciar
                                     </a>
                                 </div>
@@ -1251,7 +1284,7 @@ if (!$editId && !$isNew) {
                                 <?php else: ?>
                                     <div class="post-category-empty">
                                         Nenhuma categoria criada.
-                                        <a href="/admin/pages/categories.php">Criar a primeira categoria</a>
+                                        <a href="/admin/categorias">Criar a primeira categoria</a>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -1325,7 +1358,7 @@ if (!$editId && !$isNew) {
             </div>
         </form>
 
-        <a href="/admin/pages/posts.php" class="back-link" style="margin-top: 2rem;">
+        <a href="/admin/posts" class="back-link" style="margin-top: 2rem;">
             <i class="fas fa-arrow-left"></i>Voltar à Lista de Posts
         </a>
     </div>
@@ -1444,6 +1477,10 @@ if (!$editId && !$isNew) {
                 plugins: 'anchor autolink charmap code codesample fullscreen image link lists media preview searchreplace table visualblocks wordcount',
                 toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table codesample blockquote | forecolor backcolor removeformat | code preview fullscreen',
                 toolbar_mode: 'sliding',
+                block_formats: 'Parágrafo=p; Título 1=h1; Título 2=h2; Título 3=h3; Título 4=h4; Título 5=h5; Título 6=h6; Pré-formatado=pre',
+                forced_root_block: 'p',
+                newline_behavior: 'block',
+                keep_styles: false,
                 mobile: {
                     menubar: false,
                     toolbar: 'undo redo | blocks | bold italic | bullist numlist | link image | code',
@@ -1461,6 +1498,18 @@ if (!$editId && !$isNew) {
                 images_upload_url: '/admin/ajax/tinymce-upload.php?type=image',
                 image_advtab: true,
                 file_picker_types: 'image media',
+                setup: function(editor) {
+                    editor.on('keydown', function(event) {
+                        if (event.key !== 'Enter' || event.shiftKey) return;
+
+                        const heading = editor.dom.getParent(editor.selection.getNode(), 'h1,h2,h3,h4,h5,h6');
+                        if (!heading) return;
+
+                        window.setTimeout(function() {
+                            editor.execCommand('FormatBlock', false, 'p');
+                        }, 0);
+                    });
+                },
                 init_instance_callback: function(editor) {
                     setEditorMode('visual');
                     updateContentMetrics(editor.getContent({ format: 'text' }));
@@ -1515,10 +1564,13 @@ if (!$editId && !$isNew) {
 
             function updatePublishControls() {
                 const isPublished = statusField.value === 'published';
-                const label = isPublished ? '<?= $post ? 'Atualizar publicação' : 'Publicar agora' ?>' : 'Salvar rascunho';
-                statusMeta.textContent = isPublished ? 'Publicado' : 'Rascunho';
+                const isScheduled = statusField.value === 'scheduled';
+                const label = isPublished
+                    ? '<?= $post ? 'Atualizar publicação' : 'Publicar agora' ?>'
+                    : (isScheduled ? 'Agendar publicação' : 'Salvar rascunho');
+                statusMeta.textContent = isPublished ? 'Publicado' : (isScheduled ? 'Agendado' : 'Rascunho');
                 primarySubmitButton.querySelector('span').textContent = label;
-                mobileSubmitLabel.textContent = isPublished ? 'Publicar' : 'Salvar';
+                mobileSubmitLabel.textContent = isPublished ? 'Publicar' : (isScheduled ? 'Agendar' : 'Salvar');
             }
 
             function markFormDirty() {
@@ -1663,7 +1715,7 @@ if (!$editId && !$isNew) {
                 slugField.value = payload.slug || '';
                 contentField.value = payload.content || '';
                 excerptField.value = payload.excerpt || '';
-                statusField.value = payload.status === 'published' ? 'published' : 'draft';
+                statusField.value = ['draft', 'scheduled', 'published'].includes(payload.status) ? payload.status : 'draft';
                 document.getElementById('published_at').value = payload.published_at || '';
                 featuredImageField.value = payload.featured_image || '';
                 document.getElementById('tags').value = payload.tags || '';
@@ -1802,7 +1854,7 @@ if (!$editId && !$isNew) {
                 reader.readAsDataURL(file);
             }
 
-            function applyMediaSelection() {
+            async function applyMediaSelection() {
                 if (pendingUploadSelected) {
                     const file = uploadInput.files && uploadInput.files[0];
                     if (!file) {
@@ -1810,12 +1862,31 @@ if (!$editId && !$isNew) {
                         return;
                     }
 
-                    featuredImageField.value = '';
-                    featuredImageMode.value = 'upload';
-                    const previewImage = uploadPreview.querySelector('img');
-                    renderFeaturedImage(previewImage ? previewImage.src : '', file.name);
-                    markFormDirty();
-                    closeMediaModal();
+                    const uploadData = new FormData();
+                    uploadData.append('file', file);
+
+                    try {
+                        const response = await fetch('/admin/ajax/tinymce-upload.php?type=image', {
+                            method: 'POST',
+                            body: uploadData,
+                            credentials: 'same-origin'
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !result.location) {
+                            throw new Error(result.error || 'Não foi possível enviar a imagem');
+                        }
+
+                        featuredImageField.value = result.location;
+                        featuredImageMode.value = 'library';
+                        pendingLibraryImage = result.location;
+                        pendingUploadSelected = false;
+                        uploadInput.value = '';
+                        renderFeaturedImage(result.location, file.name);
+                        markFormDirty();
+                        closeMediaModal();
+                    } catch (error) {
+                        alert(error.message || 'Não foi possível enviar a imagem');
+                    }
                     return;
                 }
 

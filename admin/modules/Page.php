@@ -6,6 +6,39 @@
 require_once __DIR__ . '/../../db/config.php';
 
 class Page {
+    private const SYSTEM_SLUGS = [
+        'pagina-inicial', 'blog', 'servicos', 'sobre',
+        'privacidade', 'termos', 'slides', 'links'
+    ];
+
+    public static function isSystemSlug($slug) {
+        return in_array((string) $slug, self::SYSTEM_SLUGS, true);
+    }
+
+    public static function publicUrl($slug) {
+        $routes = [
+            'pagina-inicial' => '/',
+            'blog' => '/blog/',
+            'servicos' => '/servicos/',
+            'sobre' => '/sobre/',
+            'privacidade' => '/privacidade/',
+            'termos' => '/termos/',
+            'slides' => '/slides/',
+            'links' => '/links'
+        ];
+        return $routes[$slug] ?? '/' . rawurlencode($slug) . '/';
+    }
+
+    public static function managerUrl($page) {
+        $specialManagers = [
+            'pagina-inicial' => '/admin/aparencia',
+            'blog' => '/admin/posts',
+            'slides' => '/admin/slides',
+            'links' => '/admin/aparencia?section=link'
+        ];
+        return $specialManagers[$page['slug']] ?? '/admin/paginas?edit=' . (int) $page['id'];
+    }
+
     /**
      * Criar nova página
      */
@@ -55,7 +88,9 @@ class Page {
             }
 
             $slugSource = !empty(trim($data['slug'] ?? '')) ? $data['slug'] : $data['title'];
-            $slug = self::generateSlug($slugSource);
+            $slug = self::isSystemSlug($page['slug'])
+                ? $page['slug']
+                : self::generateSlug($slugSource);
             
             // Verificar se novo slug já existe
             if ($slug !== $page['slug']) {
@@ -171,6 +206,10 @@ class Page {
             $page = self::getById($pageId);
             if (!$page) {
                 return ['success' => false, 'message' => 'Página não encontrada'];
+            }
+
+            if (self::isSystemSlug($page['slug'])) {
+                return ['success' => false, 'message' => 'Páginas estruturais do site não podem ser excluídas'];
             }
 
             if ($page['author_id'] !== $userId && !Auth::hasPermission('admin')) {

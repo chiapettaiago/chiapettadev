@@ -2,6 +2,10 @@
 require_once __DIR__ . '/../admin/modules/SiteItem.php';
 
 $footerProjects = SiteItem::getPublishedBySection('project', 3);
+$footerSiteTitle = $siteTitle ?? 'ChiapettaDev';
+$footerBrandType = $headerBrandType ?? 'text';
+$footerLogoSrc = $siteLogoSrc ?? ($siteLogo ?? '');
+$footerLogoAlt = $siteLogoAlt ?? $footerSiteTitle;
 
 if (!function_exists('footer_link_target')) {
     function footer_link_target($url) {
@@ -14,7 +18,13 @@ if (!function_exists('footer_link_target')) {
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 3rem; margin-bottom: 3rem;">
                 <!-- Seção Sobre -->
                 <div>
-                    <h5 style="color: var(--accent); margin-bottom: 1rem; font-weight: 700;">ChiapettaDev</h5>
+                    <a class="footer-brand" href="/#home" aria-label="<?= htmlspecialchars($footerSiteTitle) ?>">
+                        <?php if ($footerBrandType === 'logo' && $footerLogoSrc !== ''): ?>
+                            <img class="footer-brand-logo" src="<?= htmlspecialchars($footerLogoSrc) ?>" alt="<?= htmlspecialchars($footerLogoAlt) ?>">
+                        <?php else: ?>
+                            <span><?= htmlspecialchars($footerSiteTitle) ?></span>
+                        <?php endif; ?>
+                    </a>
                     <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem;">
                         Desenvolvedor Full Stack apaixonado por tecnologia, inovação e por transformar ideias em soluções eficientes e intuitivas.
                     </p>
@@ -24,10 +34,11 @@ if (!function_exists('footer_link_target')) {
                 <div>
                     <h5 style="color: var(--accent); margin-bottom: 1rem; font-weight: 700;">Links Rápidos</h5>
                     <ul style="list-style: none; padding: 0;">
-                        <li style="margin-bottom: 0.5rem;"><a href="#sobre" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Sobre mim</a></li>
-                        <li style="margin-bottom: 0.5rem;"><a href="#habilidades" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Habilidades</a></li>
-                        <li style="margin-bottom: 0.5rem;"><a href="#projetos" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Projetos</a></li>
-                        <li style="margin-bottom: 0.5rem;"><a href="#blog" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Blog</a></li>
+                        <li style="margin-bottom: 0.5rem;"><a href="/sobre/" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Sobre</a></li>
+                        <li style="margin-bottom: 0.5rem;"><a href="/servicos/" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Serviços</a></li>
+                        <li style="margin-bottom: 0.5rem;"><a href="/#projetos" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Projetos</a></li>
+                        <li style="margin-bottom: 0.5rem;"><a href="/blog/" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Blog</a></li>
+                        <li style="margin-bottom: 0.5rem;"><a href="/links" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Redes e links</a></li>
                         <li style="margin-bottom: 0.5rem;"><a href="/privacidade/" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Privacidade</a></li>
                         <li style="margin-bottom: 0.5rem;"><a href="/termos/" style="color: var(--text-muted); text-decoration: none; transition: color 0.3s;">Termos</a></li>
                     </ul>
@@ -82,6 +93,26 @@ if (!function_exists('footer_link_target')) {
     </footer>
 
     <style>
+        .footer-brand {
+            display: inline-flex;
+            align-items: center;
+            min-height: 54px;
+            margin-bottom: 1rem;
+            color: var(--accent);
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .footer-brand-logo {
+            display: block;
+            width: auto;
+            max-width: min(230px, 70vw);
+            height: 64px;
+            object-fit: contain;
+            object-position: left center;
+        }
+
         footer a:hover {
             color: var(--accent) !important;
         }

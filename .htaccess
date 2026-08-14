@@ -1,1 +1,44 @@
- 
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Bloqueio de áreas internas.
+RewriteRule ^(?:db|templates|sqls|backups|config|pages|admin/(?:modules|pages|partials))(?:/|$) - [R=404,L,NC]
+RewriteCond %{THE_REQUEST} \s/+router\.php[?\s] [NC]
+RewriteRule ^router\.php$ - [R=404,L]
+RewriteRule (?:^|/)atualizar$ - [R=404,L,NC]
+RewriteRule \.(?:sql|sqlite|db|bak|backup|orig|log|ini|env|dist)$ - [R=404,L,NC]
+
+# Canonicalização de controladores antigos.
+RewriteCond %{THE_REQUEST} \s/+login\.php[?\s] [NC]
+RewriteRule ^login\.php$ /entrar [R=301,L,NE]
+RewriteCond %{THE_REQUEST} \s/+logout\.php[?\s] [NC]
+RewriteRule ^logout\.php$ /sair [R=301,L,NE]
+RewriteCond %{THE_REQUEST} \s/+sitemap\.php[?\s] [NC]
+RewriteRule ^sitemap\.php$ /sitemap.xml [R=301,L,NE]
+RewriteCond %{THE_REQUEST} \s/+blog/feed\.php[?\s] [NC]
+RewriteRule ^blog/feed\.php$ /blog/feed.xml [R=301,L,NE]
+
+# Rotas públicas limpas.
+RewriteRule ^entrar/?$ login.php [END,QSA]
+RewriteRule ^sair/?$ logout.php [END,QSA]
+RewriteRule ^sitemap\.xml$ sitemap.php [END,QSA]
+RewriteRule ^blog/feed\.xml$ blog/feed.php [END,QSA]
+# Posts são resolvidos pelo banco; não dependem de diretórios gerados no servidor.
+RewriteRule ^blog/[a-z0-9-]+/?$ router.php [END,QSA,NC]
+RewriteRule ^api/course-progress/?$ functions/course-progress.php [END,QSA]
+RewriteRule ^api/clima/?$ functions/api-clima.php [END,QSA]
+RewriteRule ^admin/entrar/?$ admin/login.php [END,QSA]
+RewriteRule ^admin/sair/?$ admin/logout.php [END,QSA]
+RewriteRule ^admin/painel/?$ admin/dashboard.php [END,QSA]
+# Todas as demais URLs não físicas passam pelo roteador da aplicação.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ router.php [END,QSA]
+</IfModule>
+
+<FilesMatch "(^\.|\.(?:sql|sqlite|db|bak|backup|orig|log|ini|env|dist)$)">
+    Require all denied
+</FilesMatch>

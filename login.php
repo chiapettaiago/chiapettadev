@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/admin/modules/Auth.php';
 require_once __DIR__ . '/admin/modules/Captcha.php';
+require_once __DIR__ . '/admin/modules/AppwriteAuth.php';
 
 $redirect = $_GET['redirect'] ?? ($_POST['redirect'] ?? '/');
 if (!is_string($redirect) || !str_starts_with($redirect, '/') || str_starts_with($redirect, '//')) {
@@ -13,7 +14,23 @@ if (Auth::isAuthenticated() && $_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $error = '';
-$activeTab = $_POST['action'] ?? 'login';
+$activeTab = $_POST['action'] ?? $_GET['action'] ?? 'login';
+$appwriteConfig = AppwriteAuth::config();
+$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.tech');
+$_SESSION['appwrite_redirect'] = $redirect;
+$oauthState = bin2hex(random_bytes(24));
+$_SESSION['appwrite_oauth_state'] = $oauthState;
+$googleLoginUrl = AppwriteAuth::oauthUrl(
+    $siteBaseUrl . '/auth/appwrite?state=' . rawurlencode($oauthState),
+    $siteBaseUrl . '/entrar?oauth_error=failed'
+);
+if (isset($_GET['oauth_error'])) {
+    $error = match ($_GET['oauth_error']) {
+        'config' => 'O login com Google ainda está aguardando a configuração do Appwrite.',
+        'state' => 'A tentativa de login expirou. Inicie novamente.',
+        default => 'Não foi possível entrar com Google. Tente novamente.'
+    };
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_POST['action'] ?? '') === 'register') {
@@ -60,6 +77,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <?php if ($error): ?>
                     <div class="reader-alert"><?= htmlspecialchars(strip_tags($error)) ?></div>
+                <?php endif; ?>
+
+                <?php if ($googleLoginUrl): ?>
+                    <a class="google-login" href="<?= htmlspecialchars($googleLoginUrl) ?>">
+                        <span aria-hidden="true">G</span>
+                        Continuar com Google
+                    </a>
+                    <div class="reader-divider"><span>ou</span></div>
                 <?php endif; ?>
 
                 <div class="reader-tabs" role="tablist">
@@ -146,6 +171,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         grid-template-columns: 1fr 1fr;
         gap: 0.5rem;
         margin-bottom: 1.5rem;
+    }
+
+    .google-login {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        width: 100%;
+        margin-bottom: 1rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 6px;
+        background: #fff;
+        color: #202124;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .google-login span {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        color: #4285f4;
+        font-size: 1.1rem;
+        font-weight: 900;
+    }
+
+    .reader-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 1rem;
+        color: var(--text-muted);
+        font-size: .82rem;
+    }
+
+    .reader-divider::before,
+    .reader-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(255,255,255,.12);
     }
 
     .reader-tab {

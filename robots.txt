@@ -1,12 +1,40 @@
+# ChiapettaDev — regras de rastreamento
 User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /backups/
 Disallow: /db/
 Disallow: /functions/
+Disallow: /sqls/
 Disallow: /templates/
-Disallow: /login.php
-Disallow: /admin/login.php
+Disallow: /entrar
+Disallow: /sair
+Disallow: /*?q=
+Disallow: /*?redirect=
 
-Sitemap: https://neverland.chiapetta.dev/sitemap.xml
-Sitemap: https://neverland.chiapetta.dev/sitemap.php
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+Disallow: /backups/
+Disallow: /db/
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin/
+Disallow: /backups/
+Disallow: /db/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+Disallow: /backups/
+Disallow: /db/
+
+User-agent: Perplexity-User
+Allow: /
+
+Sitemap: https://chiapetta.dev/sitemap.xml
+Sitemap: https://chiapetta.dev/blog/feed.xml

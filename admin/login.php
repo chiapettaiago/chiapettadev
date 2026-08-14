@@ -5,15 +5,20 @@
 
 require_once __DIR__ . '/../db/config.php';
 require_once __DIR__ . '/modules/Auth.php';
+
+if (Auth::isReaderOnly()) {
+    header('Location: /');
+    exit;
+}
 require_once __DIR__ . '/modules/Captcha.php';
 
 // Se já está autenticado como equipe do CMS, redirecionar para dashboard
 if (Auth::hasPermission('author')) {
-    header('Location: /admin/dashboard.php');
+    header('Location: /admin/painel');
     exit;
 } elseif (Auth::isAuthenticated()) {
     Auth::logout();
-    header('Location: /admin/login.php?restricted=1');
+    header('Location: /admin/entrar?restricted=1');
     exit;
 }
 
@@ -36,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
     } else {
         $result = Auth::login($username, $password);
         if ($result['success'] && Auth::hasPermission('author')) {
-            header('Location: /admin/dashboard.php');
+            header('Location: /admin/painel');
             exit;
         } elseif ($result['success']) {
             Auth::logout();

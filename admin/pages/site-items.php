@@ -9,7 +9,7 @@ require_once __DIR__ . '/../modules/SiteItem.php';
 require_once __DIR__ . '/../modules/Image.php';
 
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     if ($result['success']) {
         if (in_array($_POST['action'], ['create', 'update', 'delete'], true)) {
             $redirectSection = $_POST['redirect_section'] ?? '';
-            $redirectUrl = '/admin/pages/site-items.php' . ($redirectSection ? '?section=' . urlencode($redirectSection) : '');
+            $redirectUrl = '/admin/aparencia' . ($redirectSection ? '?section=' . urlencode($redirectSection) : '');
             header('Location: ' . $redirectUrl);
             exit;
         }
@@ -87,7 +87,7 @@ $siteItem = $editId > 0 ? SiteItem::getById($editId) : null;
 $images = Image::getList();
 $filterSection = $_GET['section'] ?? '';
 $items = !$editId ? SiteItem::getList(['section' => $filterSection]) : [];
-$newItemUrl = '/admin/pages/site-items.php?edit=-1' . ($filterSection ? '&section=' . urlencode($filterSection) : '');
+$newItemUrl = '/admin/aparencia?edit=-1' . ($filterSection ? '&section=' . urlencode($filterSection) : '');
 
 function cms_section_label($section, $sections) {
     return $sections[$section] ?? $section;
@@ -420,7 +420,7 @@ function cms_first_words($text, $limit = 110) {
                     </div>
 
                     <div class="actions">
-                        <a href="/admin/pages/site-items.php" class="btn-cancel">
+                        <a href="/admin/aparencia" class="btn-cancel">
                             <i class="fas fa-times"></i>Cancelar
                         </a>
                         <button type="submit" class="btn-primary">
@@ -441,7 +441,7 @@ function cms_first_words($text, $limit = 110) {
                 </select>
                 <button type="submit" class="btn-small"><i class="fas fa-filter"></i>Filtrar</button>
                 <?php if ($filterSection): ?>
-                    <a href="/admin/pages/site-items.php" class="back-link">Limpar filtro</a>
+                    <a href="/admin/aparencia" class="back-link">Limpar filtro</a>
                 <?php endif; ?>
             </form>
 
@@ -472,7 +472,7 @@ function cms_first_words($text, $limit = 110) {
                                     <td><?= htmlspecialchars(cms_first_words($row['description'])) ?></td>
                                     <td><span class="badge badge-<?= htmlspecialchars($row['status']) ?>"><?= $row['status'] === 'published' ? 'Publicado' : 'Rascunho' ?></span></td>
                                     <td>
-                                        <a href="/admin/pages/site-items.php?edit=<?= intval($row['id']) ?><?= $filterSection ? '&section=' . urlencode($filterSection) : '' ?>" class="btn-small btn-edit">
+                                        <a href="/admin/aparencia?edit=<?= intval($row['id']) ?><?= $filterSection ? '&section=' . urlencode($filterSection) : '' ?>" class="btn-small btn-edit">
                                             <i class="fas fa-edit"></i>Editar
                                         </a>
                                         <form method="POST" style="display: inline;" onsubmit="return confirm('Remover este item do site?');">

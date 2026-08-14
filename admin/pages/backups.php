@@ -8,7 +8,7 @@ require_once __DIR__ . '/../modules/Auth.php';
 require_once __DIR__ . '/../modules/Backup.php';
 
 if (!Auth::hasPermission('admin')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -533,7 +533,7 @@ function backup_status_label($status) {
                                     <td>
                                         <?php if (is_file($backup['filepath'])): ?>
                                             <div class="row-actions">
-                                                <a class="download-link" href="/admin/pages/backups.php?action=download&id=<?= intval($backup['id']) ?>">
+                                                <a class="download-link" href="/admin/backups?action=download&id=<?= intval($backup['id']) ?>">
                                                     <i class="fas fa-download"></i> Baixar
                                                 </a>
                                                 <form method="POST" onsubmit="return confirm('Restaurar este backup vai sobrescrever o conteúdo atual do site. Continuar?');">

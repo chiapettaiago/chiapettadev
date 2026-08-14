@@ -9,7 +9,7 @@ require_once __DIR__ . '/../modules/SiteItem.php';
 require_once __DIR__ . '/../modules/SlideDeck.php';
 
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 

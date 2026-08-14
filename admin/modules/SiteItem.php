@@ -10,7 +10,8 @@ class SiteItem {
         'skill' => 'Habilidade',
         'project' => 'Projeto',
         'blog' => 'Destaque do Blog',
-        'nav' => 'Menu da Navbar'
+        'nav' => 'Menu da Navbar',
+        'link' => 'Link do Linktree'
     ];
 
     public static function ensureSchema() {

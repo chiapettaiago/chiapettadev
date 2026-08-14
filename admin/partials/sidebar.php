@@ -72,61 +72,61 @@ $adminMenu = [
     [
         'label' => 'Painel',
         'icon' => 'fas fa-gauge-high',
-        'href' => '/admin/dashboard.php',
-        'match' => ['/admin/dashboard.php', '/admin/'],
+        'href' => '/admin/painel',
+        'match' => ['/admin/painel', '/admin/'],
     ],
     [
         'label' => 'Posts',
         'icon' => 'fas fa-pen-to-square',
-        'href' => '/admin/pages/posts.php',
-        'match' => ['/admin/pages/posts.php', '/admin/pages/categories.php'],
+        'href' => '/admin/posts',
+        'match' => ['/admin/posts', '/admin/categorias'],
         'children' => [
             [
                 'label' => 'Todos os posts',
                 'icon' => 'fas fa-list',
-                'href' => '/admin/pages/posts.php',
-                'match' => ['/admin/pages/posts.php'],
+                'href' => '/admin/posts',
+                'match' => ['/admin/posts'],
                 'exclude_query' => ['new' => '1'],
             ],
             [
                 'label' => 'Adicionar novo',
                 'icon' => 'fas fa-plus',
-                'href' => '/admin/pages/posts.php?new=1',
-                'match' => ['/admin/pages/posts.php'],
+                'href' => '/admin/posts?new=1',
+                'match' => ['/admin/posts'],
                 'query' => ['new' => '1'],
             ],
             [
                 'label' => 'Categorias',
                 'icon' => 'fas fa-folder-tree',
-                'href' => '/admin/pages/categories.php',
-                'match' => ['/admin/pages/categories.php'],
+                'href' => '/admin/categorias',
+                'match' => ['/admin/categorias'],
             ],
         ],
     ],
     [
         'label' => 'Mídia',
         'icon' => 'fas fa-images',
-        'href' => '/admin/pages/images.php',
-        'match' => ['/admin/pages/images.php'],
+        'href' => '/admin/midia',
+        'match' => ['/admin/midia'],
     ],
     [
         'label' => 'Páginas',
         'icon' => 'fas fa-file-lines',
-        'href' => '/admin/pages/pages.php',
-        'match' => ['/admin/pages/pages.php'],
+        'href' => '/admin/paginas',
+        'match' => ['/admin/paginas'],
         'children' => [
             [
                 'label' => 'Todas as páginas',
                 'icon' => 'fas fa-list',
-                'href' => '/admin/pages/pages.php',
-                'match' => ['/admin/pages/pages.php'],
+                'href' => '/admin/paginas',
+                'match' => ['/admin/paginas'],
                 'exclude_query' => ['new' => '1'],
             ],
             [
                 'label' => 'Adicionar nova',
                 'icon' => 'fas fa-plus',
-                'href' => '/admin/pages/pages.php?new=1',
-                'match' => ['/admin/pages/pages.php'],
+                'href' => '/admin/paginas?new=1',
+                'match' => ['/admin/paginas'],
                 'query' => ['new' => '1'],
             ],
         ],
@@ -134,21 +134,21 @@ $adminMenu = [
     [
         'label' => 'Slides',
         'icon' => 'fas fa-clapperboard',
-        'href' => '/admin/pages/slides.php',
-        'match' => ['/admin/pages/slides.php'],
+        'href' => '/admin/slides',
+        'match' => ['/admin/slides'],
         'children' => [
             [
                 'label' => 'Todos os slides',
                 'icon' => 'fas fa-list',
-                'href' => '/admin/pages/slides.php',
-                'match' => ['/admin/pages/slides.php'],
+                'href' => '/admin/slides',
+                'match' => ['/admin/slides'],
                 'exclude_query' => ['new' => '1'],
             ],
             [
                 'label' => 'Adicionar novo',
                 'icon' => 'fas fa-plus',
-                'href' => '/admin/pages/slides.php?new=1',
-                'match' => ['/admin/pages/slides.php'],
+                'href' => '/admin/slides?new=1',
+                'match' => ['/admin/slides'],
                 'query' => ['new' => '1'],
             ],
         ],
@@ -156,21 +156,21 @@ $adminMenu = [
     [
         'label' => 'Aparência',
         'icon' => 'fas fa-palette',
-        'href' => '/admin/pages/site-items.php',
-        'match' => ['/admin/pages/site-items.php'],
+        'href' => '/admin/aparencia',
+        'match' => ['/admin/aparencia'],
         'children' => [
             [
                 'label' => 'Itens do site',
                 'icon' => 'fas fa-layer-group',
-                'href' => '/admin/pages/site-items.php',
-                'match' => ['/admin/pages/site-items.php'],
+                'href' => '/admin/aparencia',
+                'match' => ['/admin/aparencia'],
                 'exclude_section' => 'nav',
             ],
             [
                 'label' => 'Menu da navegação',
                 'icon' => 'fas fa-bars',
-                'href' => '/admin/pages/site-items.php?section=nav',
-                'match' => ['/admin/pages/site-items.php'],
+                'href' => '/admin/aparencia?section=nav',
+                'match' => ['/admin/aparencia'],
                 'section' => 'nav',
             ],
         ],
@@ -178,34 +178,40 @@ $adminMenu = [
     [
         'label' => 'Usuários',
         'icon' => 'fas fa-users',
-        'href' => '/admin/pages/users.php',
-        'match' => ['/admin/pages/users.php'],
+        'href' => '/admin/usuarios',
+        'match' => ['/admin/usuarios'],
+    ],
+    [
+        'label' => 'Acessos',
+        'icon' => 'fas fa-chart-line',
+        'href' => '/admin/acessos',
+        'match' => ['/admin/acessos'],
     ],
     [
         'label' => 'Ferramentas',
         'icon' => 'fas fa-screwdriver-wrench',
-        'href' => '/admin/pages/backups.php',
-        'match' => ['/admin/pages/backups.php'],
+        'href' => '/admin/backups',
+        'match' => ['/admin/backups'],
         'children' => [
             [
                 'label' => 'Cópias de segurança',
                 'icon' => 'fas fa-cloud-arrow-up',
-                'href' => '/admin/pages/backups.php',
-                'match' => ['/admin/pages/backups.php'],
+                'href' => '/admin/backups',
+                'match' => ['/admin/backups'],
             ],
             [
                 'label' => 'Sobre',
                 'icon' => 'fas fa-circle-info',
-                'href' => '/admin/pages/about.php',
-                'match' => ['/admin/pages/about.php'],
+                'href' => '/admin/sobre',
+                'match' => ['/admin/sobre'],
             ],
         ],
     ],
     [
         'label' => 'Configurações',
         'icon' => 'fas fa-gear',
-        'href' => '/admin/pages/settings.php',
-        'match' => ['/admin/pages/settings.php'],
+        'href' => '/admin/configuracoes',
+        'match' => ['/admin/configuracoes'],
     ],
 ];
 ?>
@@ -284,7 +290,7 @@ $adminMenu = [
 </style>
 <header class="admin-toolbar" role="banner">
     <div class="admin-toolbar-left">
-        <a href="/admin/dashboard.php" class="admin-toolbar-brand" aria-label="Ir para o painel">
+        <a href="/admin/painel" class="admin-toolbar-brand" aria-label="Ir para o painel">
             <span class="admin-toolbar-logo">
                 <i class="fas fa-sitemap"></i>
             </span>
@@ -297,11 +303,11 @@ $adminMenu = [
     </div>
 
     <div class="admin-toolbar-right">
-        <a href="/admin/pages/posts.php?new=1" class="admin-toolbar-action">
+        <a href="/admin/posts?new=1" class="admin-toolbar-action">
             <i class="fas fa-plus"></i>
             Novo post
         </a>
-        <a href="/admin/pages/pages.php?new=1" class="admin-toolbar-action">
+        <a href="/admin/paginas?new=1" class="admin-toolbar-action">
             <i class="fas fa-file-circle-plus"></i>
             Nova página
         </a>
@@ -354,7 +360,7 @@ $adminMenu = [
     </nav>
 
     <div class="admin-sidebar-footer">
-        <a href="/admin/logout.php" class="admin-sidebar-logout">
+        <a href="/admin/sair" class="admin-sidebar-logout">
             <i class="fas fa-right-from-bracket"></i>
             <span>Sair</span>
         </a>
@@ -364,25 +370,25 @@ $adminMenu = [
 <?php
 $mobileMoreActive = !in_array($currentPath, [
     '/admin/',
-    '/admin/dashboard.php',
-    '/admin/pages/posts.php',
-    '/admin/pages/images.php'
+    '/admin/painel',
+    '/admin/posts',
+    '/admin/midia'
 ], true);
 ?>
 <nav class="admin-mobile-bottom-nav" aria-label="Navegação administrativa móvel">
-    <a href="/admin/dashboard.php" class="<?= in_array($currentPath, ['/admin/', '/admin/dashboard.php'], true) ? 'active' : '' ?>">
+    <a href="/admin/painel" class="<?= in_array($currentPath, ['/admin/', '/admin/painel'], true) ? 'active' : '' ?>">
         <i class="fas fa-gauge-high"></i>
         <span>Painel</span>
     </a>
-    <a href="/admin/pages/posts.php" class="<?= $currentPath === '/admin/pages/posts.php' && !isset($currentQuery['new']) ? 'active' : '' ?>">
+    <a href="/admin/posts" class="<?= $currentPath === '/admin/posts' && !isset($currentQuery['new']) ? 'active' : '' ?>">
         <i class="fas fa-pen-to-square"></i>
         <span>Posts</span>
     </a>
-    <a href="/admin/pages/posts.php?new=1" class="admin-mobile-create <?= $currentPath === '/admin/pages/posts.php' && (($currentQuery['new'] ?? '') === '1') ? 'active' : '' ?>">
+    <a href="/admin/posts?new=1" class="admin-mobile-create <?= $currentPath === '/admin/posts' && (($currentQuery['new'] ?? '') === '1') ? 'active' : '' ?>">
         <i class="fas fa-plus"></i>
         <span>Novo</span>
     </a>
-    <a href="/admin/pages/images.php" class="<?= $currentPath === '/admin/pages/images.php' ? 'active' : '' ?>">
+    <a href="/admin/midia" class="<?= $currentPath === '/admin/midia' ? 'active' : '' ?>">
         <i class="fas fa-images"></i>
         <span>Mídia</span>
     </a>
@@ -433,7 +439,7 @@ $mobileMoreActive = !in_array($currentPath, [
 
         <footer>
             <a href="/" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i>Ver site</a>
-            <a href="/admin/logout.php" class="admin-mobile-logout"><i class="fas fa-right-from-bracket"></i>Sair</a>
+            <a href="/admin/sair" class="admin-mobile-logout"><i class="fas fa-right-from-bracket"></i>Sair</a>
         </footer>
     </section>
 </div>

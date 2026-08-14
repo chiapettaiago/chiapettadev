@@ -1,4 +1,4 @@
 <?php
-header('Location: /admin/dashboard.php');
+header('Location: /admin/painel');
 exit;
 ?>

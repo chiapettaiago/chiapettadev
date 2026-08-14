@@ -144,7 +144,7 @@ class Backup {
                 'message' => $message,
                 'id' => $backupId,
                 'filepath' => $filepath,
-                'download_url' => '/admin/pages/backups.php?action=download&id=' . intval($backupId)
+                'download_url' => '/admin/backups?action=download&id=' . intval($backupId)
             ];
         } catch (Exception $e) {
             return ['success' => false, 'message' => 'Erro ao gerar backup: ' . $e->getMessage()];

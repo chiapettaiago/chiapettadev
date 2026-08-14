@@ -27,6 +27,9 @@ $baseUrl = sitemap_base_url();
 $entries = [
     ['loc' => $baseUrl . '/', 'file' => __DIR__ . '/index.php', 'changefreq' => 'weekly', 'priority' => '1.0'],
     ['loc' => $baseUrl . '/blog/', 'file' => __DIR__ . '/blog/index.php', 'changefreq' => 'daily', 'priority' => '0.9'],
+    ['loc' => $baseUrl . '/servicos/', 'file' => __DIR__ . '/servicos/index.php', 'changefreq' => 'monthly', 'priority' => '0.9'],
+    ['loc' => $baseUrl . '/sobre/', 'file' => __DIR__ . '/sobre/index.php', 'changefreq' => 'monthly', 'priority' => '0.8'],
+    ['loc' => $baseUrl . '/links', 'file' => __DIR__ . '/pages/links.php', 'changefreq' => 'monthly', 'priority' => '0.7'],
     ['loc' => $baseUrl . '/slides/', 'file' => __DIR__ . '/slides/index.php', 'changefreq' => 'weekly', 'priority' => '0.7'],
     ['loc' => $baseUrl . '/privacidade/', 'file' => __DIR__ . '/privacidade/index.php', 'changefreq' => 'yearly', 'priority' => '0.4'],
     ['loc' => $baseUrl . '/termos/', 'file' => __DIR__ . '/termos/index.php', 'changefreq' => 'yearly', 'priority' => '0.4'],

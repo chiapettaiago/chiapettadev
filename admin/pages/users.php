@@ -8,7 +8,7 @@ require_once __DIR__ . '/../modules/Auth.php';
 
 // Verificar autenticação e permissão
 if (!Auth::hasPermission('admin')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 

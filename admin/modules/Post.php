@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/../../db/config.php';
+require_once __DIR__ . '/InstagramPublisher.php';
 
 class Post {
     /**
@@ -20,6 +21,11 @@ class Post {
                 return ['success' => false, 'message' => 'Já existe um post com este título'];
             }
 
+            $publication = self::resolvePublicationState(
+                $data['status'] ?? 'draft',
+                $data['published_at'] ?? null
+            );
+
             $postData = [
                 'title' => $data['title'],
                 'slug' => $slug,
@@ -27,8 +33,8 @@ class Post {
                 'excerpt' => $data['excerpt'] ?? substr(strip_tags($data['content']), 0, 160),
                 'featured_image' => $data['featured_image'] ?? null,
                 'author_id' => $userId,
-                'status' => $data['status'] ?? 'draft',
-                'published_at' => self::resolvePublishedAt($data['status'] ?? 'draft', $data['published_at'] ?? null)
+                'status' => $publication['status'],
+                'published_at' => $publication['published_at']
             ];
 
             $postId = Database::getInstance()->insert('posts', $postData);
@@ -45,9 +51,13 @@ class Post {
 
             if (($postData['status'] ?? 'draft') === 'published') {
                 self::syncPublicPage($slug);
+                InstagramPublisher::publishPost($postId);
             }
 
-            return ['success' => true, 'message' => 'Post criado com sucesso', 'id' => $postId];
+            $message = $postData['status'] === 'scheduled'
+                ? 'Post agendado com sucesso'
+                : 'Post criado com sucesso';
+            return ['success' => true, 'message' => $message, 'id' => $postId];
         } catch (Exception $e) {
             return ['success' => false, 'message' => 'Erro ao criar post: ' . $e->getMessage()];
         }
@@ -79,15 +89,21 @@ class Post {
                 }
             }
 
+            $publication = self::resolvePublicationState(
+                $data['status'] ?? $post['status'],
+                $data['published_at'] ?? $post['published_at'] ?? null,
+                $post['published_at'] ?? null
+            );
+
             $updateData = [
                 'title' => $data['title'],
                 'slug' => $slug,
                 'content' => $data['content'],
                 'excerpt' => $data['excerpt'] ?? substr(strip_tags($data['content']), 0, 160),
                 'featured_image' => $data['featured_image'] ?? $post['featured_image'],
-                'status' => $data['status'] ?? $post['status'],
+                'status' => $publication['status'],
                 'updated_at' => date('Y-m-d H:i:s'),
-                'published_at' => self::resolvePublishedAt($data['status'] ?? $post['status'], $data['published_at'] ?? $post['published_at'] ?? null, $post['published_at'] ?? null)
+                'published_at' => $publication['published_at']
             ];
 
             Database::getInstance()->update('posts', $updateData, "id = $postId");
@@ -114,11 +130,15 @@ class Post {
 
             if (($updateData['status'] ?? 'draft') === 'published') {
                 self::syncPublicPage($slug);
+                InstagramPublisher::publishPost($postId);
             } else {
                 self::removePublicPage($slug);
             }
 
-            return ['success' => true, 'message' => 'Post atualizado com sucesso'];
+            $message = $updateData['status'] === 'scheduled'
+                ? 'Agendamento atualizado com sucesso'
+                : 'Post atualizado com sucesso';
+            return ['success' => true, 'message' => $message];
         } catch (Exception $e) {
             return ['success' => false, 'message' => 'Erro ao atualizar post: ' . $e->getMessage()];
         }
@@ -202,6 +222,40 @@ class Post {
     }
 
     /**
+     * Publicar posts cujo horário agendado já chegou.
+     */
+    public static function publishScheduled() {
+        $db = Database::getInstance();
+        $duePosts = $db->query(
+            "SELECT id, slug FROM posts
+             WHERE status = 'scheduled' AND published_at IS NOT NULL AND published_at <= NOW()
+             ORDER BY published_at ASC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+        $published = [];
+
+        foreach ($duePosts as $post) {
+            $statement = $db->query(
+                "UPDATE posts SET status = 'published', updated_at = NOW()
+                 WHERE id = ? AND status = 'scheduled' AND published_at <= NOW()",
+                [(int) $post['id']]
+            );
+            if ($statement->rowCount() !== 1) {
+                continue;
+            }
+
+            self::syncPublicPage($post['slug']);
+            $instagram = InstagramPublisher::publishPost((int) $post['id']);
+            $published[] = [
+                'id' => (int) $post['id'],
+                'slug' => $post['slug'],
+                'instagram' => $instagram
+            ];
+        }
+
+        return $published;
+    }
+
+    /**
      * Deletar post
      */
     public static function delete($postId, $userId) {
@@ -211,23 +265,42 @@ class Post {
                 return ['success' => false, 'message' => 'Post não encontrado'];
             }
 
-            if ($post['author_id'] !== $userId && !Auth::hasPermission('admin')) {
+            if ((int) $post['author_id'] !== (int) $userId && !Auth::hasPermission('admin')) {
                 return ['success' => false, 'message' => 'Permissão negada'];
+            }
+
+            $postId = (int) $postId;
+            $db = Database::getInstance();
+            $pdo = $db->getPDO();
+            $publicUrl = '/blog/' . $post['slug'] . '/';
+
+            $pdo->beginTransaction();
+            try {
+                // Explicit cleanup also supports older schemas without cascading keys.
+                $db->query('DELETE FROM post_tags WHERE post_id = ?', [$postId]);
+                $db->query('DELETE FROM post_categories WHERE post_id = ?', [$postId]);
+                $db->query('DELETE FROM comments WHERE post_slug = ?', [$post['slug']]);
+                $db->query(
+                    'DELETE FROM site_items WHERE section = ? AND (primary_url = ? OR secondary_url = ?)',
+                    ['blog', $publicUrl, $publicUrl]
+                );
+
+                if ($db->tableExists('post_autosaves')) {
+                    $db->query('DELETE FROM post_autosaves WHERE post_id = ?', [$postId]);
+                }
+
+                $db->query('DELETE FROM posts WHERE id = ?', [$postId]);
+                $pdo->commit();
+            } catch (Exception $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $e;
             }
 
             self::removePublicPage($post['slug']);
 
-            // Deletar arquivo de imagem se existir
-            if ($post['featured_image']) {
-                $imagePath = PUBLIC_IMAGES_PATH . basename($post['featured_image']);
-                if (file_exists($imagePath)) {
-                    unlink($imagePath);
-                }
-            }
-
-            Database::getInstance()->delete('posts', "id = $postId");
-
-            return ['success' => true, 'message' => 'Post deletado com sucesso'];
+            return ['success' => true, 'message' => 'Post excluído com sucesso'];
         } catch (Exception $e) {
             return ['success' => false, 'message' => 'Erro ao deletar post: ' . $e->getMessage()];
         }
@@ -290,24 +363,35 @@ class Post {
         return strtolower($slug);
     }
 
-    private static function resolvePublishedAt($status, $value = null, $fallback = null) {
-        if ($status !== 'published') {
-            return null;
+    private static function resolvePublicationState($status, $value = null, $fallback = null) {
+        $status = in_array($status, ['draft', 'scheduled', 'published'], true) ? $status : 'draft';
+        if ($status === 'draft') {
+            return ['status' => 'draft', 'published_at' => null];
         }
 
         $normalized = self::normalizeDateTime($value);
-        if ($normalized) {
-            return $normalized;
+        if (!$normalized && !empty($fallback)) {
+            $normalized = self::normalizeDateTime($fallback);
         }
 
-        if (!empty($fallback)) {
-            $fallbackNormalized = self::normalizeDateTime($fallback);
-            if ($fallbackNormalized) {
-                return $fallbackNormalized;
+        if ($status === 'published' && $normalized && strtotime($normalized) > time()) {
+            $status = 'scheduled';
+        }
+
+        if ($status === 'scheduled') {
+            if (!$normalized) {
+                throw new InvalidArgumentException('Informe a data e o horário da publicação agendada');
             }
+            if (strtotime($normalized) <= time()) {
+                throw new InvalidArgumentException('O horário do agendamento precisa estar no futuro');
+            }
+            return ['status' => 'scheduled', 'published_at' => $normalized];
         }
 
-        return date('Y-m-d H:i:s');
+        return [
+            'status' => 'published',
+            'published_at' => $normalized ?: date('Y-m-d H:i:s')
+        ];
     }
 
     private static function normalizeDateTime($value) {

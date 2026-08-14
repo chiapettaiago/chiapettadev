@@ -56,7 +56,7 @@ class Image {
             }
 
             // Processar imagem (redimensionar se necessário)
-            self::optimizeImage($filepath, $extension);
+            self::optimizeImage($filepath, $extension, !empty($metadata['trim_empty_border']));
 
             // Salvar informações no banco de dados
             $imageData = [
@@ -166,7 +166,7 @@ class Image {
     /**
      * Otimizar imagem (redimensionar, comprimir)
      */
-    private static function optimizeImage($filepath, $extension) {
+    private static function optimizeImage($filepath, $extension, $trimEmptyBorder = false) {
         // Verificar se GD está disponível
         if (!extension_loaded('gd')) {
             return;
@@ -192,8 +192,31 @@ class Image {
 
             if (!$image) return;
 
+            // Preservar transparência de PNG, GIF e WEBP durante recorte e redimensionamento.
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+
             $width = imagesx($image);
             $height = imagesy($image);
+
+            // Para logos, remover automaticamente bordas transparentes ou da cor do canto.
+            if ($trimEmptyBorder && function_exists('imagecropauto')) {
+                $cornerColor = imagecolorat($image, 0, 0);
+                $corner = imagecolorsforindex($image, $cornerColor);
+                $cropMode = ($corner['alpha'] ?? 0) >= 120 ? IMG_CROP_TRANSPARENT : IMG_CROP_THRESHOLD;
+                $cropped = $cropMode === IMG_CROP_TRANSPARENT
+                    ? imagecropauto($image, IMG_CROP_TRANSPARENT)
+                    : imagecropauto($image, IMG_CROP_THRESHOLD, 0.08, $cornerColor);
+
+                if ($cropped && imagesx($cropped) > 1 && imagesy($cropped) > 1) {
+                    imagedestroy($image);
+                    $image = $cropped;
+                    imagealphablending($image, false);
+                    imagesavealpha($image, true);
+                    $width = imagesx($image);
+                    $height = imagesy($image);
+                }
+            }
 
             // Redimensionar se maior que 1920x1080
             if ($width > 1920 || $height > 1920) {
@@ -202,6 +225,10 @@ class Image {
                 $newHeight = intval($height * $scale);
 
                 $resized = imagecreatetruecolor($newWidth, $newHeight);
+                imagealphablending($resized, false);
+                imagesavealpha($resized, true);
+                $transparent = imagecolorallocatealpha($resized, 0, 0, 0, 127);
+                imagefill($resized, 0, 0, $transparent);
                 imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
                 
                 imagedestroy($image);

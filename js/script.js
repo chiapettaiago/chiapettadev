@@ -82,7 +82,7 @@ function formatarHorarioAtualizado(hora) {
 }
 
 function carregarClima() {
-    fetch('functions/api-clima.php')
+    fetch('/api/clima')
         .then(response => response.json())
         .then(dados => {
             const current = dados.current_weather;

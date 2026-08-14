@@ -9,7 +9,7 @@ require_once __DIR__ . '/../modules/Image.php';
 require_once __DIR__ . '/../modules/SlideDeck.php';
 
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             : SlideDeck::update(intval($_POST['deck_id'] ?? 0), $data);
 
         if ($result['success']) {
-            header('Location: /admin/pages/slides.php?edit=' . intval($result['id'] ?? ($_POST['deck_id'] ?? 0)) . '&saved=1');
+            header('Location: /admin/slides?edit=' . intval($result['id'] ?? ($_POST['deck_id'] ?? 0)) . '&saved=1');
             exit;
         }
 
@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $result = SlideDeck::delete(intval($_POST['deck_id'] ?? 0));
 
         if ($result['success']) {
-            header('Location: /admin/pages/slides.php');
+            header('Location: /admin/slides');
             exit;
         }
 
@@ -312,7 +312,7 @@ function slide_status_label($status) {
             <p style="color: var(--text-muted); margin: 0;">Crie páginas públicas navegáveis slide a slide.</p>
         </div>
         <?php if (!$editId && !$isNew): ?>
-            <a href="/admin/pages/slides.php?new=1" class="btn-primary">
+            <a href="/admin/slides?new=1" class="btn-primary">
                 <i class="fas fa-plus"></i>Nova apresentação
             </a>
         <?php endif; ?>
@@ -351,7 +351,7 @@ function slide_status_label($status) {
                                     </a>
                                 </td>
                                 <td>
-                                    <a href="/admin/pages/slides.php?edit=<?= intval($row['id']) ?>" class="btn-small btn-edit">
+                                    <a href="/admin/slides?edit=<?= intval($row['id']) ?>" class="btn-small btn-edit">
                                         <i class="fas fa-edit"></i>Editar
                                     </a>
                                     <form method="POST" style="display: inline;" onsubmit="return confirm('Remover esta apresentação?');">
@@ -370,7 +370,7 @@ function slide_status_label($status) {
         <?php else: ?>
             <div class="form-card" style="text-align: center; padding: 3rem;">
                 <p style="color: var(--text-muted);">Nenhuma apresentação criada ainda.</p>
-                <a href="/admin/pages/slides.php?new=1" class="btn-primary">
+                <a href="/admin/slides?new=1" class="btn-primary">
                     <i class="fas fa-plus"></i>Criar primeira apresentação
                 </a>
             </div>
@@ -383,7 +383,7 @@ function slide_status_label($status) {
                     <p class="wp-editor-note">Organização em formato de editor, com painel lateral de publicação.</p>
                 </div>
                 <div class="wp-editor-header-actions">
-                    <a href="/admin/pages/slides.php" class="btn-cancel">
+                    <a href="/admin/slides" class="btn-cancel">
                         <i class="fas fa-arrow-left"></i>Voltar
                     </a>
                     <?php if ($deck): ?>
@@ -518,7 +518,7 @@ function slide_status_label($status) {
                                         <button type="submit" class="btn-submit">
                                             <i class="fas fa-save"></i>Salvar
                                         </button>
-                                        <a href="/admin/pages/slides.php" class="btn-cancel">
+                                        <a href="/admin/slides" class="btn-cancel">
                                             <i class="fas fa-times"></i>Cancelar
                                         </a>
                                     </div>
@@ -605,6 +605,10 @@ function slide_status_label($status) {
                     menubar: false,
                     plugins: 'autolink code codesample image link lists media table visualblocks wordcount',
                     toolbar: 'undo redo | blocks | bold italic underline | bullist numlist | link image media table codesample blockquote | removeformat code',
+                    block_formats: 'Parágrafo=p; Título 1=h1; Título 2=h2; Título 3=h3; Título 4=h4; Título 5=h5; Título 6=h6; Pré-formatado=pre',
+                    forced_root_block: 'p',
+                    newline_behavior: 'block',
+                    keep_styles: false,
                     branding: false,
                     promotion: false,
                     language: 'pt-BR',
@@ -614,6 +618,18 @@ function slide_status_label($status) {
                     convert_urls: false,
                     images_upload_url: '/admin/ajax/tinymce-upload.php?type=image',
                     file_picker_types: 'image media',
+                    setup: function(editor) {
+                        editor.on('keydown', function(event) {
+                            if (event.key !== 'Enter' || event.shiftKey) return;
+
+                            const heading = editor.dom.getParent(editor.selection.getNode(), 'h1,h2,h3,h4,h5,h6');
+                            if (!heading) return;
+
+                            window.setTimeout(function() {
+                                editor.execCommand('FormatBlock', false, 'p');
+                            }, 0);
+                        });
+                    },
                     file_picker_callback: function(callback, value, meta) {
                         if (!window.CMSMediaTools) {
                             return;

@@ -11,7 +11,7 @@ require_once __DIR__ . '/../modules/ExistingContentImporter.php';
 
 // Verificar autenticação
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $messageType = 'success';
                     
                     if ($_POST['action'] === 'create') {
-                        header('Location: /admin/pages/pages.php');
+                        header('Location: /admin/paginas');
                         exit;
                     }
                 } else {
@@ -112,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = Page::delete($pageId, $user['id']);
 
             if ($result['success']) {
-                header('Location: /admin/pages/pages.php');
+                header('Location: /admin/paginas');
                 exit;
             } else {
                 $message = $result['message'];
@@ -130,7 +130,7 @@ $page = null;
 if ($editId > 0) {
     $page = Page::getById($editId);
     if (!$page || ($page['author_id'] !== $user['id'] && !Auth::hasPermission('admin'))) {
-        header('Location: /admin/pages/pages.php');
+        header('Location: /admin/paginas');
         exit;
     }
 }
@@ -301,6 +301,12 @@ if (!$editId && !$isNew) {
                 background: #00b885;
             }
 
+            .btn-view {
+                background: rgba(255, 255, 255, 0.08);
+                color: var(--text);
+                border: 1px solid rgba(255, 255, 255, 0.16);
+            }
+
             .btn-delete {
                 background: var(--danger);
                 color: white;
@@ -342,7 +348,7 @@ if (!$editId && !$isNew) {
     <div class="container">
             <div class="header">
                 <h1><i class="fas fa-file"></i> Páginas</h1>
-                <a href="/admin/pages/pages.php?new=1" class="btn-primary">
+                <a href="/admin/paginas?new=1" class="btn-primary">
                     <i class="fas fa-plus"></i>Nova Página
                 </a>
             </div>
@@ -371,7 +377,7 @@ if (!$editId && !$isNew) {
                                     <td>
                                         <strong><?= htmlspecialchars($p['title']) ?></strong><br>
                                         <small style="color: var(--text-muted);">
-                                            /<?= htmlspecialchars($p['slug']) ?>/
+                                            <?= htmlspecialchars(Page::publicUrl($p['slug'])) ?>
                                         </small>
                                     </td>
                                     <td>
@@ -388,9 +394,13 @@ if (!$editId && !$isNew) {
                                     <td><?= date('d/m/Y', strtotime($p['created_at'])) ?></td>
                                     <td>
                                         <div class="action-buttons">
-                                            <a href="/admin/pages/pages.php?edit=<?= $p['id'] ?>" class="btn-small btn-edit">
-                                                <i class="fas fa-edit"></i> Editar
+                                            <a href="<?= htmlspecialchars(Page::managerUrl($p)) ?>" class="btn-small btn-edit">
+                                                <i class="fas fa-edit"></i> Gerenciar
                                             </a>
+                                            <a href="<?= htmlspecialchars(Page::publicUrl($p['slug'])) ?>" target="_blank" rel="noopener" class="btn-small btn-view">
+                                                <i class="fas fa-arrow-up-right-from-square"></i> Ver
+                                            </a>
+                                            <?php if (!Page::isSystemSlug($p['slug'])): ?>
                                             <form method="POST" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja deletar esta página?');">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="page_id" value="<?= $p['id'] ?>">
@@ -398,6 +408,7 @@ if (!$editId && !$isNew) {
                                                     <i class="fas fa-trash"></i> Deletar
                                                 </button>
                                             </form>
+                                            <?php endif; ?>
                                         </div>
                                     </td>
                                 </tr>
@@ -408,7 +419,7 @@ if (!$editId && !$isNew) {
             <?php else: ?>
                 <div style="text-align: center; padding: 3rem; background: var(--secondary); border-radius: 12px;">
                     <p style="color: var(--text-muted); margin-bottom: 1rem;">Nenhuma página criada ainda</p>
-                    <a href="/admin/pages/pages.php?new=1" class="btn-primary">
+                    <a href="/admin/paginas?new=1" class="btn-primary">
                         <i class="fas fa-plus"></i>Criar Primeira Página
                     </a>
                 </div>
@@ -884,7 +895,7 @@ if (!$editId && !$isNew) {
                 <p class="wp-editor-note">Editor em estilo WordPress, com caixa de publicação e atributos laterais.</p>
             </div>
             <div class="wp-editor-header-actions">
-                <a href="/admin/pages/pages.php" class="btn-cancel">
+                <a href="/admin/paginas" class="btn-cancel">
                     <i class="fas fa-arrow-left"></i>Voltar
                 </a>
             </div>
@@ -992,7 +1003,7 @@ if (!$editId && !$isNew) {
                                     <button type="submit" class="btn-submit">
                                         <i class="fas fa-save"></i><?= $page ? 'Atualizar' : 'Publicar' ?>
                                     </button>
-                                    <a href="/admin/pages/pages.php" class="btn-cancel">
+                                    <a href="/admin/paginas" class="btn-cancel">
                                         <i class="fas fa-times"></i>Cancelar
                                     </a>
                                 </div>
@@ -1111,7 +1122,7 @@ if (!$editId && !$isNew) {
             </div>
         </form>
 
-        <a href="/admin/pages/pages.php" class="back-link">
+        <a href="/admin/paginas" class="back-link">
             <i class="fas fa-arrow-left"></i>Voltar à Lista de Páginas
         </a>
     </div>
@@ -1206,6 +1217,10 @@ if (!$editId && !$isNew) {
                 plugins: 'anchor autolink charmap code codesample fullscreen image link lists media preview searchreplace table visualblocks wordcount',
                 toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table codesample blockquote | forecolor backcolor removeformat | code preview fullscreen',
                 toolbar_mode: 'sliding',
+                block_formats: 'Parágrafo=p; Título 1=h1; Título 2=h2; Título 3=h3; Título 4=h4; Título 5=h5; Título 6=h6; Pré-formatado=pre',
+                forced_root_block: 'p',
+                newline_behavior: 'block',
+                keep_styles: false,
                 branding: false,
                 promotion: false,
                 language: 'pt-BR',
@@ -1218,6 +1233,18 @@ if (!$editId && !$isNew) {
                 images_upload_url: '/admin/ajax/tinymce-upload.php?type=image',
                 image_advtab: true,
                 file_picker_types: 'image media',
+                setup: function(editor) {
+                    editor.on('keydown', function(event) {
+                        if (event.key !== 'Enter' || event.shiftKey) return;
+
+                        const heading = editor.dom.getParent(editor.selection.getNode(), 'h1,h2,h3,h4,h5,h6');
+                        if (!heading) return;
+
+                        window.setTimeout(function() {
+                            editor.execCommand('FormatBlock', false, 'p');
+                        }, 0);
+                    });
+                },
                 init_instance_callback: function() {
                     setEditorMode('visual');
                 },

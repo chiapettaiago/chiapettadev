@@ -144,7 +144,7 @@ class Database {
 }
 
 if (!defined('CMS_SKIP_AUTO_INIT') || CMS_SKIP_AUTO_INIT !== true) {
-    $requiredTables = ['users', 'posts', 'pages', 'images', 'settings', 'site_items', 'comments', 'slide_decks', 'backup_runs'];
+    $requiredTables = ['users', 'posts', 'pages', 'images', 'settings', 'site_items', 'comments', 'slide_decks', 'backup_runs', 'course_progress'];
     $hasSchema = true;
 
     foreach ($requiredTables as $requiredTable) {

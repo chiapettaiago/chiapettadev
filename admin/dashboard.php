@@ -14,7 +14,7 @@ require_once __DIR__ . '/modules/ExistingContentImporter.php';
 
 // Verificar autenticação
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -373,7 +373,7 @@ $recentImages = Image::getList(['limit' => 8]);
                     <i class="fas fa-user-circle"></i>
                     <span><strong><?= htmlspecialchars($user['full_name']) ?></strong> (<?= $user['role'] ?>)</span>
                 </div>
-                <a href="/admin/logout.php" class="btn-logout">
+                <a href="/admin/sair" class="btn-logout">
                     <i class="fas fa-sign-out-alt"></i>Sair
                 </a>
             </div>
@@ -451,7 +451,7 @@ $recentImages = Image::getList(['limit' => 8]);
         <div class="section">
             <div class="section-title">
                 <span>Posts Recentes</span>
-                <a href="/admin/pages/posts.php" class="btn-primary">
+                <a href="/admin/posts" class="btn-primary">
                     <i class="fas fa-plus"></i>Novo Post
                 </a>
             </div>
@@ -484,7 +484,7 @@ $recentImages = Image::getList(['limit' => 8]);
                                 </td>
                                 <td><?= date('d/m/Y', strtotime($post['created_at'])) ?></td>
                                 <td>
-                                    <a href="/admin/pages/posts.php?edit=<?= $post['id'] ?>" class="btn-primary" style="font-size: 0.85rem;">
+                                    <a href="/admin/posts?edit=<?= $post['id'] ?>" class="btn-primary" style="font-size: 0.85rem;">
                                         <i class="fas fa-edit"></i>Editar
                                     </a>
                                 </td>
@@ -494,7 +494,7 @@ $recentImages = Image::getList(['limit' => 8]);
                 </table>
             <?php else: ?>
                 <p style="color: var(--text-muted); text-align: center; padding: 2rem;">
-                    Nenhum post criado ainda. <a href="/admin/pages/posts.php" style="color: var(--accent);">Criar primeiro post</a>
+                    Nenhum post criado ainda. <a href="/admin/posts" style="color: var(--accent);">Criar primeiro post</a>
                 </p>
             <?php endif; ?>
         </div>
@@ -503,7 +503,7 @@ $recentImages = Image::getList(['limit' => 8]);
         <div class="section">
             <div class="section-title">
                 <span>Imagens Recentes</span>
-                <a href="/admin/pages/images.php" class="btn-primary">
+                <a href="/admin/midia" class="btn-primary">
                     <i class="fas fa-plus"></i>Upload
                 </a>
             </div>
@@ -519,7 +519,7 @@ $recentImages = Image::getList(['limit' => 8]);
                 </div>
             <?php else: ?>
                 <p style="color: var(--text-muted); text-align: center; padding: 2rem;">
-                    Nenhuma imagem enviada ainda. <a href="/admin/pages/images.php" style="color: var(--accent);">Fazer upload</a>
+                    Nenhuma imagem enviada ainda. <a href="/admin/midia" style="color: var(--accent);">Fazer upload</a>
                 </p>
             <?php endif; ?>
         </div>

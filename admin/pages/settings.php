@@ -5,10 +5,12 @@
 
 require_once __DIR__ . '/../../db/config.php';
 require_once __DIR__ . '/../modules/Auth.php';
+require_once __DIR__ . '/../modules/Image.php';
+require_once __DIR__ . '/../modules/AppwriteAuth.php';
 
 // Verificar autenticação e permissão
 if (!Auth::hasPermission('admin')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -31,16 +33,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $message = $result['message'];
             $messageType = $result['success'] ? 'success' : 'danger';
         }
+    } elseif ($_POST['action'] === 'save_appwrite') {
+        $result = AppwriteAuth::validateSettings($_POST['appwrite_endpoint'] ?? '', $_POST['appwrite_project_id'] ?? '');
+        if (!$result['success']) {
+            $message = $result['message'];
+            $messageType = 'danger';
+        } else {
+            foreach (['appwrite_endpoint' => $result['endpoint'], 'appwrite_project_id' => $result['project_id']] as $key => $value) {
+                $existing = Database::getInstance()->selectOne('settings', '`key` = ?', [$key]);
+                if ($existing) {
+                    Database::getInstance()->query('UPDATE settings SET value = ?, updated_at = ? WHERE `key` = ?', [$value, date('Y-m-d H:i:s'), $key]);
+                } else {
+                    Database::getInstance()->insert('settings', ['key' => $key, 'value' => $value]);
+                }
+            }
+            $message = 'Login com Google configurado com sucesso.';
+            $messageType = 'success';
+        }
     } elseif ($_POST['action'] === 'save_settings') {
-        // Salvar configurações
+        $siteLogo = trim($_POST['site_logo'] ?? '');
+        $logoFile = $_FILES['site_logo_file'] ?? null;
+        $uploadFailed = false;
+
+        if ($logoFile && ($logoFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $logoAlt = trim($_POST['site_logo_alt'] ?? '') ?: trim($_POST['site_title'] ?? 'Logo do site');
+            $uploadResult = Image::upload($logoFile, $user['id'], [
+                'title' => 'Logo do site',
+                'alt_text' => $logoAlt,
+                'description' => 'Logo usada no cabeçalho do site',
+                'trim_empty_border' => true
+            ]);
+
+            if ($uploadResult['success']) {
+                $siteLogo = $uploadResult['filepath'];
+            } else {
+                $message = $uploadResult['message'];
+                $messageType = 'danger';
+                $uploadFailed = true;
+            }
+        }
+
+        // Salvar configurações somente quando o eventual upload for válido.
         $settings = [
             'site_title' => $_POST['site_title'] ?? '',
+            'header_brand_type' => in_array($_POST['header_brand_type'] ?? 'text', ['text', 'logo'], true) ? $_POST['header_brand_type'] : 'text',
+            'site_logo' => $siteLogo,
+            'site_logo_alt' => trim($_POST['site_logo_alt'] ?? ''),
             'site_description' => $_POST['site_description'] ?? '',
             'site_url' => $_POST['site_url'] ?? '',
             'items_per_page' => $_POST['items_per_page'] ?? 10
         ];
 
-        foreach ($settings as $key => $value) {
+        foreach ($uploadFailed ? [] : $settings as $key => $value) {
             $existing = Database::getInstance()->selectOne('settings', "`key` = ?", [$key]);
             if ($existing) {
                 Database::getInstance()->update('settings', 
@@ -55,8 +99,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
         }
 
-        $message = 'Configurações salvas com sucesso';
-        $messageType = 'success';
+        if (!$uploadFailed) {
+            $message = 'Configurações salvas com sucesso';
+            $messageType = 'success';
+        }
     }
 }
 
@@ -193,6 +239,12 @@ foreach ($settings as $s) {
             margin-top: 0.3rem;
         }
 
+        .brand-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+        .brand-option { display: flex; align-items: center; gap: 0.65rem; padding: 0.85rem 1rem; border: 1px solid rgba(0, 217, 163, 0.2); border-radius: 6px; background: var(--primary); cursor: pointer; }
+        .brand-option input { width: auto; margin: 0; }
+        .logo-fields[hidden] { display: none; }
+        .logo-preview { display: none; max-width: 240px; max-height: 72px; margin-top: 0.75rem; object-fit: contain; object-position: left center; }
+
         .btn-submit,
         .btn-cancel {
             padding: 0.75rem 1.5rem;
@@ -277,7 +329,7 @@ foreach ($settings as $s) {
         <div class="section">
             <h2><i class="fas fa-globe"></i> Configurações do Site</h2>
             
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="save_settings">
 
                 <div class="form-group">
@@ -289,7 +341,31 @@ foreach ($settings as $s) {
                         value="<?= htmlspecialchars($settingsArray['site_title'] ?? 'ChiapettaDev') ?>"
                         placeholder="ChiapettaDev"
                     >
-                    <small>O título que aparece no navegador e na página</small>
+                    <small>Usado no navegador, em metadados e como texto do cabeçalho.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Exibir no cabeçalho</label>
+                    <?php $brandType = $settingsArray['header_brand_type'] ?? 'text'; ?>
+                    <div class="brand-options">
+                        <label class="brand-option"><input type="radio" name="header_brand_type" value="text" <?= $brandType !== 'logo' ? 'checked' : '' ?>><span><i class="fas fa-font"></i> Texto</span></label>
+                        <label class="brand-option"><input type="radio" name="header_brand_type" value="logo" <?= $brandType === 'logo' ? 'checked' : '' ?>><span><i class="fas fa-image"></i> Logo</span></label>
+                    </div>
+                </div>
+
+                <div class="logo-fields" id="logoFields" <?= $brandType === 'logo' ? '' : 'hidden' ?>>
+                    <div class="form-group">
+                        <label for="site_logo_file">Imagem da Logo</label>
+                        <input type="hidden" id="site_logo" name="site_logo" value="<?= htmlspecialchars($settingsArray['site_logo'] ?? '') ?>">
+                        <input type="file" id="site_logo_file" name="site_logo_file" accept="image/jpeg,image/png,image/gif,image/webp">
+                        <small>Escolha uma imagem JPG, PNG, GIF ou WEBP do seu computador (máximo de 5 MB). Se não selecionar outra, a logo atual será mantida.</small>
+                        <img id="logoPreview" class="logo-preview" src="<?= htmlspecialchars($settingsArray['site_logo'] ?? '') ?>" alt="Pré-visualização da logo">
+                    </div>
+                    <div class="form-group">
+                        <label for="site_logo_alt">Texto alternativo da Logo</label>
+                        <input type="text" id="site_logo_alt" name="site_logo_alt" value="<?= htmlspecialchars($settingsArray['site_logo_alt'] ?? '') ?>" placeholder="<?= htmlspecialchars($settingsArray['site_title'] ?? 'ChiapettaDev') ?>">
+                        <small>Descrição acessível da imagem. Se vazio, será usado o título do site.</small>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -308,8 +384,8 @@ foreach ($settings as $s) {
                         type="url" 
                         id="site_url" 
                         name="site_url"
-                        value="<?= htmlspecialchars($settingsArray['site_url'] ?? 'https://chiapetta.dev') ?>"
-                        placeholder="https://chiapetta.dev"
+                        value="<?= htmlspecialchars($settingsArray['site_url'] ?? 'https://chiapettadev.tech') ?>"
+                        placeholder="https://chiapettadev.tech"
                     >
                     <small>URL completa do seu site</small>
                 </div>
@@ -331,6 +407,29 @@ foreach ($settings as $s) {
                     <button type="submit" class="btn-submit">
                         <i class="fas fa-save"></i> Salvar Configurações
                     </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="section">
+            <h2><i class="fab fa-google"></i> Login com Google via Appwrite</h2>
+            <form method="POST">
+                <input type="hidden" name="action" value="save_appwrite">
+                <div class="form-group">
+                    <label for="appwrite_endpoint">Endpoint do Appwrite</label>
+                    <input type="url" id="appwrite_endpoint" name="appwrite_endpoint" required
+                        value="<?= htmlspecialchars($settingsArray['appwrite_endpoint'] ?? '') ?>"
+                        placeholder="https://nyc.cloud.appwrite.io/v1">
+                    <small>Use o endpoint exibido no projeto Appwrite, sempre terminando em /v1.</small>
+                </div>
+                <div class="form-group">
+                    <label for="appwrite_project_id">ID do projeto</label>
+                    <input type="text" id="appwrite_project_id" name="appwrite_project_id" required
+                        value="<?= htmlspecialchars($settingsArray['appwrite_project_id'] ?? '') ?>" autocomplete="off">
+                    <small>No Appwrite, habilite Auth → Settings → Google e cadastre chiapettadev.tech como plataforma Web.</small>
+                </div>
+                <div class="button-group">
+                    <button type="submit" class="btn-submit"><i class="fas fa-save"></i> Salvar integração</button>
                 </div>
             </form>
         </div>
@@ -408,5 +507,29 @@ foreach ($settings as $s) {
         </div>
     </div>
     <?php include __DIR__ . '/../partials/sidebar-close.php'; ?>
+<script>
+    const brandTypeInputs = document.querySelectorAll('input[name="header_brand_type"]');
+    const logoFields = document.getElementById('logoFields');
+    const currentLogoInput = document.getElementById('site_logo');
+    const logoFileInput = document.getElementById('site_logo_file');
+    const logoPreview = document.getElementById('logoPreview');
+    function updateBrandFields() { logoFields.hidden = document.querySelector('input[name="header_brand_type"]:checked')?.value !== 'logo'; }
+    function updateLogoPreview() {
+        const file = logoFileInput.files[0];
+        if (file) {
+            logoPreview.src = URL.createObjectURL(file);
+            logoPreview.style.display = 'block';
+            return;
+        }
+        const source = currentLogoInput.value.trim();
+        logoPreview.src = source;
+        logoPreview.style.display = source ? 'block' : 'none';
+    }
+    brandTypeInputs.forEach(input => input.addEventListener('change', updateBrandFields));
+    logoFileInput.addEventListener('change', updateLogoPreview);
+    logoPreview.addEventListener('error', () => { logoPreview.style.display = 'none'; });
+    updateBrandFields();
+    updateLogoPreview();
+</script>
 </body>
 </html>

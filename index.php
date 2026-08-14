@@ -41,6 +41,7 @@ function link_target($url) {
             </h1>
             <p class="hero-subtitle">Desenvolvedor Full Stack | Especialista em Python e Linux</p>
             <div class="hero-buttons">
+                <a class="btn btn-primary" href="#orcamento">Solicitar orçamento</a>
                 <button class="btn btn-primary" onclick="document.getElementById('sobre').scrollIntoView({behavior: 'smooth'})">
                     Sobre mim
                 </button>
@@ -125,6 +126,14 @@ function link_target($url) {
                     </div>
                 <?php endforeach; ?>
             </div>
+            <div class="project-cta">
+                <div>
+                    <span class="project-cta-label">Tem uma ideia em mente?</span>
+                    <h3>Vamos transformar seu projeto em uma solução real.</h3>
+                    <p>Conte o que você precisa e receba um orçamento personalizado, sem compromisso.</p>
+                </div>
+                <a class="btn btn-primary" href="#orcamento">Quero conversar sobre meu projeto</a>
+            </div>
         </div>
     </section>
 
@@ -151,7 +160,116 @@ function link_target($url) {
             </div>
         </div>
     </section>
+    <!-- Quote Section -->
+    <section id="orcamento" class="quote-section">
+        <div class="container">
+            <div class="quote-layout">
+                <div class="quote-copy">
+                    <span class="quote-eyebrow">Solicite um orçamento</span>
+                    <h2>Conte-me sobre o seu projeto</h2>
+                    <p>Preencha os campos ao lado com os detalhes iniciais. Ao enviar, sua mensagem será preparada no WhatsApp para continuarmos a conversa.</p>
+                    <ul class="quote-benefits">
+                        <li>Atendimento direto e sem compromisso</li>
+                        <li>Proposta adequada ao escopo e ao momento do projeto</li>
+                        <li>Desenvolvimento web, APIs, automações e sistemas sob medida</li>
+                    </ul>
+                </div>
+                <form class="quote-form" id="quote-form">
+                    <div class="quote-field">
+                        <label for="quote-name">Nome <span aria-hidden="true">*</span></label>
+                        <input type="text" id="quote-name" name="name" autocomplete="name" required placeholder="Como posso chamar você?">
+                    </div>
+                    <div class="quote-field">
+                        <label for="quote-contact">E-mail ou telefone <span aria-hidden="true">*</span></label>
+                        <input type="text" id="quote-contact" name="contact" required placeholder="Seu melhor contato">
+                    </div>
+                    <div class="quote-field">
+                        <label for="quote-service">Como posso ajudar? <span aria-hidden="true">*</span></label>
+                        <select id="quote-service" name="service" required>
+                            <option value="">Selecione um serviço</option>
+                            <option>Site ou landing page</option>
+                            <option>Sistema web</option>
+                            <option>API ou integração</option>
+                            <option>Automação com Python</option>
+                            <option>Manutenção ou evolução de projeto</option>
+                            <option>Outro</option>
+                        </select>
+                    </div>
+                    <div class="quote-field">
+                        <label for="quote-budget">Faixa de investimento</label>
+                        <select id="quote-budget" name="budget">
+                            <option value="">Prefiro conversar primeiro</option>
+                            <option>Até R$ 2.000</option>
+                            <option>De R$ 2.000 a R$ 5.000</option>
+                            <option>De R$ 5.000 a R$ 10.000</option>
+                            <option>Acima de R$ 10.000</option>
+                        </select>
+                    </div>
+                    <div class="quote-field quote-field-full">
+                        <label for="quote-details">Detalhes do projeto <span aria-hidden="true">*</span></label>
+                        <textarea id="quote-details" name="details" rows="5" required placeholder="Descreva o objetivo, funcionalidades desejadas e prazo, se houver."></textarea>
+                    </div>
+                    <label class="quote-consent quote-field-full">
+                        <input type="checkbox" required>
+                        <span>Concordo em fornecer estes dados para receber contato sobre esta solicitação.</span>
+                    </label>
+                    <div class="quote-submit quote-field-full">
+                        <button class="btn btn-primary" type="submit">Enviar solicitação pelo WhatsApp</button>
+                        <small>Você poderá revisar a mensagem antes de enviá-la.</small>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
 </main>
+
+<style>
+    .project-cta { display: flex; align-items: center; justify-content: space-between; gap: 2rem; margin-top: 3rem; padding: 2rem; border: 1px solid rgba(0, 217, 163, 0.22); border-radius: 1rem; background: linear-gradient(135deg, rgba(0, 217, 163, 0.1), rgba(45, 45, 45, 0.75)); }
+    .project-cta h3 { margin: 0.35rem 0 0.5rem; font-size: clamp(1.35rem, 3vw, 2rem); }
+    .project-cta p { margin: 0; color: var(--text-muted); }
+    .project-cta-label, .quote-eyebrow { color: var(--accent); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; }
+    .project-cta .btn { flex: 0 0 auto; }
+    .quote-section { background: #202020; }
+    .quote-layout { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+    .quote-copy h2 { margin-top: 0.65rem; margin-bottom: 1.5rem; }
+    .quote-copy p { color: var(--text-muted); line-height: 1.8; font-size: 1.05rem; }
+    .quote-benefits { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 1rem; }
+    .quote-benefits li { position: relative; padding-left: 1.8rem; color: #dedede; }
+    .quote-benefits li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+    .quote-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: clamp(1.5rem, 4vw, 2.5rem); background: var(--secondary); border: 1px solid rgba(255,255,255,0.08); border-radius: 1rem; box-shadow: var(--shadow); }
+    .quote-field { display: flex; flex-direction: column; gap: 0.5rem; }
+    .quote-field-full { grid-column: 1 / -1; }
+    .quote-field label { font-weight: 600; color: #f3f3f3; }
+    .quote-field label span { color: var(--accent); }
+    .quote-field input, .quote-field select, .quote-field textarea { width: 100%; border: 1px solid #505050; border-radius: 0.55rem; background: #1c1c1c; color: var(--text); padding: 0.85rem 1rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .quote-field textarea { resize: vertical; min-height: 135px; }
+    .quote-field input::placeholder, .quote-field textarea::placeholder { color: #888; }
+    .quote-field input:focus, .quote-field select:focus, .quote-field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 217, 163, 0.12); }
+    .quote-consent { display: flex; align-items: flex-start; gap: 0.7rem; color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; cursor: pointer; }
+    .quote-consent input { width: 1rem; height: 1rem; margin-top: 0.2rem; accent-color: var(--accent); flex: 0 0 auto; }
+    .quote-submit { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .quote-submit small { color: var(--text-muted); }
+    @media (max-width: 900px) { .quote-layout { grid-template-columns: 1fr; } .project-cta { align-items: flex-start; flex-direction: column; } }
+    @media (max-width: 600px) { .quote-form { grid-template-columns: 1fr; } .quote-field { grid-column: 1 / -1; } .quote-submit .btn, .project-cta .btn { width: 100%; } }
+</style>
+
+<script>
+    document.getElementById('quote-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!this.reportValidity()) return;
+        const data = new FormData(this);
+        const message = [
+            'Olá, Iago! Gostaria de solicitar um orçamento.', '',
+            '*Nome:* ' + data.get('name'),
+            '*Contato:* ' + data.get('contact'),
+            '*Serviço:* ' + data.get('service'),
+            '*Faixa de investimento:* ' + (data.get('budget') || 'A definir'), '',
+            '*Detalhes do projeto:*', data.get('details')
+        ].join('\n');
+        window.open('https://wa.me/5521972940130?text=' + encodeURIComponent(message), '_blank', 'noopener');
+    });
+</script>
 
 <script src="js/script.js"></script>
 <?php include 'templates/footer.php'; ?>

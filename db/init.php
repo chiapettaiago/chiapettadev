@@ -135,9 +135,12 @@ try {
         path VARCHAR(500) NOT NULL,
         title VARCHAR(255),
         referrer VARCHAR(500),
-        user_agent VARCHAR(500),
-        ip_hash CHAR(64),
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            user_agent VARCHAR(500),
+            ip_address VARCHAR(45),
+            ip_hash CHAR(64),
+            browser VARCHAR(100),
+            operating_system VARCHAR(100),
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
     $db->exec("CREATE TABLE IF NOT EXISTS comments (
@@ -176,6 +179,16 @@ try {
         FOREIGN KEY (deck_id) REFERENCES slide_decks(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    $db->exec("CREATE TABLE IF NOT EXISTS course_progress (
+        user_id INT UNSIGNED NOT NULL,
+        course_key VARCHAR(32) NOT NULL,
+        progress_json LONGTEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, course_key),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
     $db->exec("CREATE TABLE IF NOT EXISTS backup_runs (
         id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         filename VARCHAR(255) NOT NULL,
@@ -212,6 +225,9 @@ try {
     $database->createIndexIfMissing('site_items', 'idx_site_items_order', '`order_num`');
     $database->createIndexIfMissing('site_accesses', 'idx_site_accesses_created_at', '`created_at`');
     $database->createIndexIfMissing('site_accesses', 'idx_site_accesses_path', '`path`');
+    $database->createIndexIfMissing('site_accesses', 'idx_site_accesses_ip_address', '`ip_address`');
+    $database->createIndexIfMissing('site_accesses', 'idx_site_accesses_browser', '`browser`');
+    $database->createIndexIfMissing('site_accesses', 'idx_site_accesses_os', '`operating_system`');
     $database->createIndexIfMissing('comments', 'idx_comments_post_slug', '`post_slug`');
     $database->createIndexIfMissing('comments', 'idx_comments_status', '`status`');
     $database->createIndexIfMissing('comments', 'idx_comments_created_at', '`created_at`');

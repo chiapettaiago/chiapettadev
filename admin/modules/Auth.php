@@ -6,6 +6,23 @@
 require_once __DIR__ . '/../../db/config.php';
 
 class Auth {
+    private static function startUserSession($user, $source = 'password') {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        session_regenerate_id(true);
+        $_SESSION[SESSION_NAME] = [
+            'id' => $user['id'],
+            'username' => $user['username'],
+            'email' => $user['email'],
+            'full_name' => $user['full_name'],
+            'role' => $user['role'],
+            'login_source' => $source,
+            'login_time' => time()
+        ];
+    }
+
     /**
      * Fazer login de um usuário
      */
@@ -25,19 +42,7 @@ class Auth {
                 return ['success' => false, 'message' => 'Senha incorreta'];
             }
 
-            // Iniciar sessão
-            if (session_status() === PHP_SESSION_NONE) {
-                session_start();
-            }
-            
-            $_SESSION[SESSION_NAME] = [
-                'id' => $user['id'],
-                'username' => $user['username'],
-                'email' => $user['email'],
-                'full_name' => $user['full_name'],
-                'role' => $user['role'],
-                'login_time' => time()
-            ];
+            self::startUserSession($user);
 
             return ['success' => true, 'message' => 'Login realizado com sucesso'];
         } catch (Exception $e) {
@@ -174,6 +179,60 @@ class Auth {
             return self::login($username, $password);
         } catch (Exception $e) {
             return ['success' => false, 'message' => 'Erro ao criar cadastro: ' . $e->getMessage()];
+        }
+    }
+
+    /**
+     * Criar ou autenticar uma conta pública validada pelo Appwrite.
+     * Contas novas recebem sempre o papel reader.
+     */
+    public static function loginAppwriteReader($account) {
+        try {
+            $externalId = trim((string) ($account['$id'] ?? ''));
+            $email = strtolower(trim((string) ($account['email'] ?? '')));
+            $fullName = trim((string) ($account['name'] ?? ''));
+
+            if ($externalId === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return ['success' => false, 'message' => 'A conta do Google não forneceu uma identidade válida'];
+            }
+
+            if (array_key_exists('emailVerification', $account) && !$account['emailVerification']) {
+                return ['success' => false, 'message' => 'Use uma conta Google com email verificado'];
+            }
+
+            $db = Database::getInstance();
+            $user = $db->selectOne('users', 'email = ?', [$email]);
+
+            if (!$user) {
+                $baseUsername = strtolower((string) preg_replace('/[^a-zA-Z0-9_.-]+/', '', strstr($email, '@', true) ?: 'leitor'));
+                $baseUsername = strlen($baseUsername) >= 3 ? $baseUsername : 'leitor';
+                $username = $baseUsername;
+                $suffix = 1;
+                while ($db->selectOne('users', 'username = ?', [$username])) {
+                    $username = $baseUsername . $suffix;
+                    $suffix++;
+                }
+
+                $userId = $db->insert('users', [
+                    'username' => $username,
+                    'email' => $email,
+                    'password' => password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT),
+                    'full_name' => $fullName !== '' ? $fullName : $username,
+                    'role' => 'reader',
+                    'status' => 'active'
+                ]);
+                $user = $db->selectOne('users', 'id = ?', [$userId]);
+            }
+
+            if (($user['status'] ?? '') !== 'active') {
+                return ['success' => false, 'message' => 'Usuário inativo'];
+            }
+
+            self::startUserSession($user, 'appwrite-google');
+            return ['success' => true, 'message' => 'Login com Google realizado com sucesso'];
+        } catch (Throwable $error) {
+            error_log('Login Appwrite: ' . $error->getMessage());
+            return ['success' => false, 'message' => 'Não foi possível concluir o login com Google'];
         }
     }
 

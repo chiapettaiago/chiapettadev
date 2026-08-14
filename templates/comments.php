@@ -37,7 +37,7 @@ $commentUser = Auth::getCurrentUser();
             <?php else: ?>
                 <div class="comment-login-box">
                     <p>Entre ou crie uma conta de leitor para comentar.</p>
-                    <a href="/login.php?redirect=<?= urlencode($commentRedirect) ?>">Entrar ou cadastrar</a>
+                    <a href="/entrar?redirect=<?= urlencode($commentRedirect) ?>">Entrar ou cadastrar</a>
                 </div>
             <?php endif; ?>
 

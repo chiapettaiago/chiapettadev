@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comme
     $commentPostSlug = basename(trim($commentPath, '/'));
 
     if (!Auth::isAuthenticated()) {
-        header('Location: /login.php?redirect=' . urlencode($commentRedirect));
+        header('Location: /entrar?redirect=' . urlencode($commentRedirect));
         exit;
     }
 
@@ -34,6 +34,20 @@ SiteAccess::trackPublicPage('ChiapettaDev');
 $headerUser = Auth::getCurrentUser();
 $headerRedirect = $_SERVER['REQUEST_URI'] ?? '/';
 $navbarItems = SiteItem::getPublishedBySection('nav');
+$headerSettingsRows = Database::getInstance()->select('settings', "`key` IN ('site_title', 'site_description', 'header_brand_type', 'site_logo', 'site_logo_alt')");
+$headerSettings = [];
+foreach ($headerSettingsRows as $headerSetting) { $headerSettings[$headerSetting['key']] = $headerSetting['value']; }
+$siteTitle = trim($headerSettings['site_title'] ?? '') ?: 'ChiapettaDev';
+$siteDescription = trim($headerSettings['site_description'] ?? '') ?: 'Portfólio e blog de Iago Filgueiras Chiapetta, desenvolvedor full stack focado em Python, Linux e desenvolvimento web.';
+$headerBrandType = ($headerSettings['header_brand_type'] ?? 'text') === 'logo' ? 'logo' : 'text';
+$siteLogo = trim($headerSettings['site_logo'] ?? '');
+$siteLogoAlt = trim($headerSettings['site_logo_alt'] ?? '') ?: $siteTitle;
+$siteLogoSrc = $siteLogo;
+$siteLogoPath = parse_url($siteLogo, PHP_URL_PATH);
+if ($siteLogoPath && str_starts_with($siteLogoPath, '/') && is_file(__DIR__ . '/..' . $siteLogoPath)) {
+    $separator = str_contains($siteLogo, '?') ? '&' : '?';
+    $siteLogoSrc .= $separator . 'v=' . filemtime(__DIR__ . '/..' . $siteLogoPath);
+}
 
 if (empty($navbarItems)) {
     $navbarItems = [
@@ -79,29 +93,54 @@ if (!function_exists('header_canonical_url')) {
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9305720517203277"
+        crossorigin="anonymous"></script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2MY42MNGZ0"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag("js", new Date());
+        gtag("config", "G-2MY42MNGZ0");
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="<?= htmlspecialchars($metaDescription ?? 'Portfólio e blog de Iago Filgueiras Chiapetta, desenvolvedor full stack focado em Python, Linux e desenvolvimento web.') ?>">
+    <meta name="description" content="<?= htmlspecialchars($metaDescription ?? $siteDescription) ?>">
     <?php if (!empty($metaKeywords)): ?>
         <meta name="keywords" content="<?= htmlspecialchars($metaKeywords) ?>">
     <?php endif; ?>
-    <meta name="robots" content="<?= htmlspecialchars($metaRobots ?? 'index,follow') ?>">
+    <meta name="robots" content="<?= htmlspecialchars($metaRobots ?? 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1') ?>">
     <meta name="author" content="<?= htmlspecialchars($metaAuthor ?? 'Iago Filgueiras Chiapetta') ?>">
     <link rel="canonical" href="<?= htmlspecialchars($metaCanonical ?? header_canonical_url()) ?>">
-    <meta property="og:site_name" content="ChiapettaDev">
+    <meta property="og:site_name" content="<?= htmlspecialchars($siteTitle) ?>">
     <meta property="og:type" content="<?= htmlspecialchars($metaType ?? 'website') ?>">
-    <meta property="og:title" content="<?= htmlspecialchars($metaOgTitle ?? ($pageTitle ?? 'ChiapettaDev - Desenvolvedor Full Stack')) ?>">
-    <meta property="og:description" content="<?= htmlspecialchars($metaDescription ?? 'Portfólio e blog de Iago Filgueiras Chiapetta, desenvolvedor full stack focado em Python, Linux e desenvolvimento web.') ?>">
+    <meta property="og:title" content="<?= htmlspecialchars($metaOgTitle ?? ($pageTitle ?? $siteTitle)) ?>">
+    <meta property="og:description" content="<?= htmlspecialchars($metaDescription ?? $siteDescription) ?>">
     <meta property="og:url" content="<?= htmlspecialchars($metaUrl ?? header_canonical_url()) ?>">
     <meta property="og:image" content="<?= htmlspecialchars($metaImage ?? header_site_base_url() . '/images/favicon-apple.jpg') ?>">
     <meta name="twitter:card" content="<?= !empty($metaImage) ? 'summary_large_image' : 'summary' ?>">
-    <meta name="twitter:title" content="<?= htmlspecialchars($metaOgTitle ?? ($pageTitle ?? 'ChiapettaDev - Desenvolvedor Full Stack')) ?>">
-    <meta name="twitter:description" content="<?= htmlspecialchars($metaDescription ?? 'Portfólio e blog de Iago Filgueiras Chiapetta, desenvolvedor full stack focado em Python, Linux e desenvolvimento web.') ?>">
+    <meta name="twitter:title" content="<?= htmlspecialchars($metaOgTitle ?? ($pageTitle ?? $siteTitle)) ?>">
+    <meta name="twitter:description" content="<?= htmlspecialchars($metaDescription ?? $siteDescription) ?>">
     <meta name="twitter:image" content="<?= htmlspecialchars($metaImage ?? header_site_base_url() . '/images/favicon-apple.jpg') ?>">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="icon" href="/images/favicon-apple.jpg" type="image/jpeg">
     <link rel="apple-touch-icon" href="/images/favicon-apple.jpg">
-    <title><?= htmlspecialchars($pageTitle ?? 'ChiapettaDev - Desenvolvedor Full Stack') ?></title>
+    <title><?= htmlspecialchars($pageTitle ?? $siteTitle) ?></title>
+    <meta property="og:locale" content="pt_BR">
+    <?php if (str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/blog')): ?>
+        <link rel="alternate" type="application/rss+xml" title="Blog ChiapettaDev" href="<?= htmlspecialchars(header_site_base_url() . '/blog/feed.xml') ?>">
+    <?php endif; ?>
+    <script type="application/ld+json">
+    <?= json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        '@id' => header_site_base_url() . '/#website',
+        'url' => header_site_base_url() . '/',
+        'name' => $siteTitle,
+        'description' => $siteDescription,
+        'inLanguage' => 'pt-BR'
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <style>
         * {
@@ -149,6 +188,8 @@ if (!function_exists('header_canonical_url')) {
             color: var(--accent) !important;
             letter-spacing: -1px;
         }
+
+        .navbar-brand-logo { display: block; width: auto; max-width: min(240px, 52vw); height: 42px; object-fit: contain; object-position: left center; }
 
         .nav-link {
             color: var(--text) !important;
@@ -554,7 +595,13 @@ if (!function_exists('header_canonical_url')) {
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="/#home">ChiapettaDev</a>
+            <a class="navbar-brand" href="/#home" aria-label="<?= htmlspecialchars($siteTitle) ?>">
+                <?php if ($headerBrandType === 'logo' && $siteLogo !== ''): ?>
+                    <img class="navbar-brand-logo" src="<?= htmlspecialchars($siteLogoSrc) ?>" alt="<?= htmlspecialchars($siteLogoAlt) ?>">
+                <?php else: ?>
+                    <?= htmlspecialchars($siteTitle) ?>
+                <?php endif; ?>
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -567,21 +614,35 @@ if (!function_exists('header_canonical_url')) {
                             </a>
                         </li>
                     <?php endforeach; ?>
+                    <?php
+                    $hasServicesLink = false;
+                    foreach ($navbarItems as $navItem) {
+                        if (rtrim(parse_url($navItem['primary_url'] ?? '', PHP_URL_PATH) ?? '', '/') === '/servicos') {
+                            $hasServicesLink = true;
+                            break;
+                        }
+                    }
+                    ?>
+                    <?php if (!$hasServicesLink): ?>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/servicos/">Serviços</a>
+                        </li>
+                    <?php endif; ?>
                     <?php if ($headerUser): ?>
                         <li class="nav-item">
                             <span class="nav-link">Olá, <?= htmlspecialchars(explode(' ', $headerUser['full_name'])[0]) ?></span>
                         </li>
                         <?php if (Auth::hasPermission('author')): ?>
                             <li class="nav-item">
-                                <a class="nav-link" href="/admin/dashboard.php">CMS</a>
+                                <a class="nav-link" href="/admin/painel">CMS</a>
                             </li>
                         <?php endif; ?>
                         <li class="nav-item">
-                            <a class="nav-link" href="/logout.php?redirect=<?= urlencode($headerRedirect) ?>">Sair</a>
+                            <a class="nav-link" href="/sair?redirect=<?= urlencode($headerRedirect) ?>">Sair</a>
                         </li>
                     <?php else: ?>
                         <li class="nav-item">
-                            <a class="nav-link" href="/login.php?redirect=<?= urlencode($headerRedirect) ?>">Entrar</a>
+                            <a class="nav-link" href="/entrar?redirect=<?= urlencode($headerRedirect) ?>">Entrar</a>
                         </li>
                     <?php endif; ?>
                 </ul>

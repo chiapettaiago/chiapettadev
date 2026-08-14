@@ -24,6 +24,9 @@ $metaImage = $siteBaseUrl . '/images/perplexity-ai.webp';
 $metaCanonical = $siteBaseUrl . '/blog/';
 $metaUrl = $metaCanonical;
 $metaOgTitle = $pageTitle;
+if ($searchQuery !== '') {
+    $metaRobots = 'noindex,follow';
+}
 
 function render_blog_taxonomies($post) {
     $items = [];

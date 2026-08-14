@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../db/config.php';
 require_once __DIR__ . '/../modules/Auth.php';
 
 if (!Auth::hasPermission('author')) {
-    header('Location: /admin/login.php');
+    header('Location: /admin/entrar');
     exit;
 }
 
@@ -72,10 +72,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     if ($categoryId > 0) {
                         $db->update('categories', $data, 'id = ' . $categoryId);
-                        header('Location: /admin/pages/categories.php?saved=updated');
+                        header('Location: /admin/categorias?saved=updated');
                     } else {
                         $db->insert('categories', $data);
-                        header('Location: /admin/pages/categories.php?saved=created');
+                        header('Location: /admin/categorias?saved=created');
                     }
                     exit;
                 }
@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $messageType = 'danger';
             } else {
                 $db->delete('categories', 'id = ' . $categoryId);
-                header('Location: /admin/pages/categories.php?saved=deleted');
+                header('Location: /admin/categorias?saved=deleted');
                 exit;
             }
         }
@@ -174,7 +174,7 @@ $categories = $db->query(
             <h1><i class="fas fa-folder-tree"></i> Categorias</h1>
             <p>Organize os assuntos do blog e vincule cada post a uma ou mais categorias.</p>
         </div>
-        <a class="btn-primary" href="/admin/pages/posts.php?new=1"><i class="fas fa-plus"></i> Novo post</a>
+        <a class="btn-primary" href="/admin/posts?new=1"><i class="fas fa-plus"></i> Novo post</a>
     </header>
 
     <?php if ($message !== ''): ?>
@@ -203,7 +203,7 @@ $categories = $db->query(
                 <div class="category-form-actions">
                     <button class="btn-primary" type="submit"><i class="fas fa-save"></i> <?= $editingCategory ? 'Atualizar' : 'Criar categoria' ?></button>
                     <?php if ($editingCategory): ?>
-                        <a class="btn-cancel" href="/admin/pages/categories.php">Cancelar</a>
+                        <a class="btn-cancel" href="/admin/categorias">Cancelar</a>
                     <?php endif; ?>
                 </div>
             </form>
@@ -223,7 +223,7 @@ $categories = $db->query(
                                 <td><?= htmlspecialchars($category['description'] ?: '—') ?></td>
                                 <td>
                                     <div class="category-actions">
-                                        <a class="btn-small btn-edit" href="/admin/pages/categories.php?edit=<?= intval($category['id']) ?>"><i class="fas fa-pen"></i> Editar</a>
+                                        <a class="btn-small btn-edit" href="/admin/categorias?edit=<?= intval($category['id']) ?>"><i class="fas fa-pen"></i> Editar</a>
                                         <form method="POST" onsubmit="return confirm('Excluir esta categoria? Os posts serão preservados.');">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
                                             <input type="hidden" name="action" value="delete">
