@@ -7,7 +7,7 @@ define('APP_TIMEZONE', 'America/Sao_Paulo');
 date_default_timezone_set(APP_TIMEZONE);
 
 define('DB_TYPE', 'mysql');
-define('DB_HOST', '163.176.216.89');
+define('DB_HOST', '127.0.0.1');
 define('DB_USER', 'chiapettadev');
 define('DB_PASS', 'FAsTHE2crh4DEc2T');
 define('DB_NAME', 'chiapettadev');
@@ -145,14 +145,12 @@ class Database {
 
 if (!defined('CMS_SKIP_AUTO_INIT') || CMS_SKIP_AUTO_INIT !== true) {
     $requiredTables = ['users', 'posts', 'pages', 'images', 'settings', 'site_items', 'comments', 'slide_decks', 'backup_runs', 'course_progress'];
-    $hasSchema = true;
-
-    foreach ($requiredTables as $requiredTable) {
-        if (!Database::getInstance()->tableExists($requiredTable)) {
-            $hasSchema = false;
-            break;
-        }
-    }
+    $placeholders = implode(',', array_fill(0, count($requiredTables), '?'));
+    $found = Database::getInstance()->query(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ($placeholders)",
+        $requiredTables
+    )->fetchColumn();
+    $hasSchema = (int)$found === count($requiredTables);
 
     if (!$hasSchema) {
         require_once __DIR__ . '/init.php';

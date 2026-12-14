@@ -13,6 +13,7 @@ if (!Auth::hasPermission('author')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -90,7 +91,7 @@ $images = Image::getList(['limit' => 100]);
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Imagens | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -417,9 +418,10 @@ $images = Image::getList(['limit' => 100]);
             }
         }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="container">
         <div class="header">
@@ -433,7 +435,7 @@ $images = Image::getList(['limit' => 100]);
         <?php endif; ?>
 
         <!-- Upload Section -->
-        <div class="upload-section" id="uploadSection" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+        <div class="upload-section" id="uploadSection" role="button" tabindex="0" aria-label="Escolher imagem" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
             <input type="file" id="fileInput" name="image" accept="image/*" form="uploadForm" onchange="handleFileSelect(event)">
             <div class="upload-icon">
                 <i class="fas fa-cloud-upload-alt"></i>
@@ -444,6 +446,7 @@ $images = Image::getList(['limit' => 100]);
 
         <!-- Upload Form -->
         <form method="POST" enctype="multipart/form-data" id="uploadForm" style="display: none;">
+            <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
             <div style="background: var(--secondary); border: 1px solid rgba(0, 217, 163, 0.1); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
                 <div class="form-group">
                     <label>Visualização</label>
@@ -493,10 +496,11 @@ $images = Image::getList(['limit' => 100]);
                                     <?= round($image['file_size'] / 1024) ?> KB
                                 </div>
                                 <div class="gallery-item-actions">
-                                    <button class="btn-small btn-edit" onclick="editImage(<?= $image['id'] ?>, '<?= htmlspecialchars(json_encode($image)) ?>')">
+                                    <button class="btn-small btn-edit" data-image="<?= htmlspecialchars(json_encode($image), ENT_QUOTES, 'UTF-8') ?>" onclick="editImage(<?= (int)$image['id'] ?>, this.dataset.image)">
                                         <i class="fas fa-edit"></i> Editar
                                     </button>
                                     <form method="POST" style="display: inline;">
+                                        <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                         <input type="hidden" name="action" value="copy_public">
                                         <input type="hidden" name="image_id" value="<?= $image['id'] ?>">
                                         <button type="submit" class="btn-small btn-copy" title="Copiar para pasta pública">
@@ -504,6 +508,7 @@ $images = Image::getList(['limit' => 100]);
                                         </button>
                                     </form>
                                     <form method="POST" style="display: inline;" onsubmit="return confirm('Tem certeza?');">
+                                        <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="image_id" value="<?= $image['id'] ?>">
                                         <button type="submit" class="btn-small btn-delete">
@@ -532,6 +537,7 @@ $images = Image::getList(['limit' => 100]);
             </div>
             
             <form method="POST">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="update_meta">
                 <input type="hidden" name="image_id" id="editImageId">
 
@@ -563,7 +569,15 @@ $images = Image::getList(['limit' => 100]);
         const uploadForm = document.getElementById('uploadForm');
         const preview = document.getElementById('preview');
 
-        uploadSection.addEventListener('click', () => fileInput.click());
+        uploadSection.addEventListener('click', event => {
+            if (event.target !== fileInput) fileInput.click();
+        });
+        uploadSection.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                fileInput.click();
+            }
+        });
 
         function handleDragOver(e) {
             e.preventDefault();
@@ -621,7 +635,7 @@ $images = Image::getList(['limit' => 100]);
         }
 
         function editImage(id, data) {
-            const image = JSON.parse(data.replace(/&quot;/g, '"'));
+            const image = JSON.parse(data);
             document.getElementById('editImageId').value = id;
             document.getElementById('editTitle').value = image.title;
             document.getElementById('editAltText').value = image.alt_text || '';

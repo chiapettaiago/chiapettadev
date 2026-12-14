@@ -12,6 +12,7 @@ if (!Auth::hasPermission('author')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -102,7 +103,7 @@ function cms_first_words($text, $limit = 110) {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Itens do Site | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -296,9 +297,10 @@ function cms_first_words($text, $limit = 110) {
             .table-wrap { overflow-x: auto; }
         }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="container">
         <div class="header">
@@ -321,6 +323,7 @@ function cms_first_words($text, $limit = 110) {
             <?php $isNew = !$siteItem; ?>
             <div class="form-card">
                 <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="<?= $isNew ? 'create' : 'update' ?>">
                     <input type="hidden" name="redirect_section" value="<?= htmlspecialchars($siteItem['section'] ?? $filterSection) ?>">
                     <?php if (!$isNew): ?>
@@ -476,6 +479,7 @@ function cms_first_words($text, $limit = 110) {
                                             <i class="fas fa-edit"></i>Editar
                                         </a>
                                         <form method="POST" style="display: inline;" onsubmit="return confirm('Remover este item do site?');">
+                                            <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                             <input type="hidden" name="action" value="delete">
                                             <input type="hidden" name="redirect_section" value="<?= htmlspecialchars($filterSection) ?>">
                                             <input type="hidden" name="item_id" value="<?= intval($row['id']) ?>">

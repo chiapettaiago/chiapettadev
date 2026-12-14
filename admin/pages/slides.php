@@ -12,6 +12,7 @@ if (!Auth::hasPermission('author')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -116,7 +117,7 @@ function slide_status_label($status) {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Slides | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -301,9 +302,10 @@ function slide_status_label($status) {
             .actions { flex-direction: column; align-items: stretch; }
         }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
 <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 <div class="container">
     <div class="header">
@@ -338,7 +340,7 @@ function slide_status_label($status) {
                     <tbody>
                         <?php foreach ($decks as $row): ?>
                             <?php $deckSlides = SlideDeck::getById($row['id'])['slides'] ?? []; ?>
-                            <tr>
+                            <tr data-status="<?= htmlspecialchars($row['status']) ?>">
                                 <td>
                                     <strong><?= htmlspecialchars($row['title']) ?></strong><br>
                                     <small><?= htmlspecialchars($row['description']) ?></small>
@@ -355,6 +357,7 @@ function slide_status_label($status) {
                                         <i class="fas fa-edit"></i>Editar
                                     </a>
                                     <form method="POST" style="display: inline;" onsubmit="return confirm('Remover esta apresentação?');">
+                                        <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="deck_id" value="<?= intval($row['id']) ?>">
                                         <button type="submit" class="btn-small btn-delete">
@@ -380,7 +383,7 @@ function slide_status_label($status) {
             <div class="wp-editor-header">
                 <div>
                     <h1><?= $deck ? 'Editar apresentação' : 'Nova apresentação' ?></h1>
-                    <p class="wp-editor-note">Organização em formato de editor, com painel lateral de publicação.</p>
+                    <p class="wp-editor-note">Adicione os slides na ordem em que serão apresentados.</p>
                 </div>
                 <div class="wp-editor-header-actions">
                     <a href="/admin/slides" class="btn-cancel">
@@ -399,6 +402,7 @@ function slide_status_label($status) {
             <?php endif; ?>
 
             <form method="POST" id="slidesForm">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="<?= $deck ? 'update' : 'create' ?>">
                 <?php if ($deck): ?>
                     <input type="hidden" name="deck_id" value="<?= intval($deck['id']) ?>">
@@ -566,7 +570,7 @@ function slide_status_label($status) {
             </div>
         </div>
     </template>
-    <script src="https://cdn.tiny.cloud/1/vzv83v6j3ph3tx55wbjhbuz9i0qsr8mhfhigw0k0kq9qqyhr/tinymce/8/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
+    <script src="/admin/assets/tinymce-8.11.1/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
     <script src="/admin/assets/tinymce-media.js?v=20260603"></script>
     <script>
         const titleField = document.getElementById('title');
@@ -609,11 +613,11 @@ function slide_status_label($status) {
                     forced_root_block: 'p',
                     newline_behavior: 'block',
                     keep_styles: false,
-                    branding: false,
+                    license_key: 'gpl',
                     promotion: false,
                     language: 'pt-BR',
-                    skin: 'oxide-dark',
-                    content_css: 'dark',
+                    skin: 'oxide',
+                    content_css: 'default',
                     automatic_uploads: true,
                     convert_urls: false,
                     images_upload_url: '/admin/ajax/tinymce-upload.php?type=image',

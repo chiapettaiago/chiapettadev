@@ -36,5 +36,5 @@ Disallow: /db/
 User-agent: Perplexity-User
 Allow: /
 
-Sitemap: https://chiapetta.dev/sitemap.xml
-Sitemap: https://chiapetta.dev/blog/feed.xml
+Sitemap: https://chiapettadev.me/sitemap.xml
+Sitemap: https://chiapettadev.me/blog/feed.xml

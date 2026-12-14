@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/db/config.php';
 header('Content-Type: application/xml; charset=UTF-8');
 
 function sitemap_base_url() {
@@ -35,31 +36,29 @@ $entries = [
     ['loc' => $baseUrl . '/termos/', 'file' => __DIR__ . '/termos/index.php', 'changefreq' => 'yearly', 'priority' => '0.4'],
 ];
 
-foreach (glob(__DIR__ . '/blog/*/index.php') ?: [] as $file) {
-    $slug = basename(dirname($file));
-    $entries[] = [
-        'loc' => $baseUrl . '/blog/' . $slug . '/',
-        'file' => $file,
-        'changefreq' => 'weekly',
-        'priority' => '0.8'
-    ];
-}
-
-foreach (glob(__DIR__ . '/slides/*/index.php') ?: [] as $file) {
-    $slug = basename(dirname($file));
-    $entries[] = [
-        'loc' => $baseUrl . '/slides/' . $slug . '/',
-        'file' => $file,
-        'changefreq' => 'weekly',
-        'priority' => '0.7'
-    ];
+$db = Database::getInstance();
+$locations = array_fill_keys(array_column($entries, 'loc'), true);
+foreach (['posts' => '/blog/', 'pages' => '/', 'slide_decks' => '/slides/'] as $table => $prefix) {
+    $rows = $db->query("SELECT slug, updated_at FROM $table WHERE status = 'published' ORDER BY slug");
+    foreach ($rows as $row) {
+        if ($table === 'pages' && $row['slug'] === 'pagina-inicial') continue;
+        $url = $baseUrl . $prefix . rawurlencode($row['slug']);
+        if (isset($locations[$url]) || isset($locations[$url . '/'])) continue;
+        $entries[] = [
+            'loc' => $url . '/',
+            'lastmod' => $row['updated_at'],
+            'changefreq' => 'weekly',
+            'priority' => $table === 'posts' ? '0.8' : '0.7'
+        ];
+    }
 }
 
 echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 echo "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
 
 foreach ($entries as $entry) {
-    $lastmod = is_file($entry['file']) ? date('c', filemtime($entry['file'])) : null;
+    $lastmod = isset($entry['file']) ? date('c', filemtime($entry['file']))
+        : (!empty($entry['lastmod']) ? date('c', strtotime($entry['lastmod'])) : null);
     echo sitemap_entry($entry['loc'], $lastmod, $entry['changefreq'], $entry['priority']);
 }
 

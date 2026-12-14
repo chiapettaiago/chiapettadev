@@ -5,6 +5,7 @@ require_once __DIR__ . '/../admin/modules/Comment.php';
 require_once __DIR__ . '/../admin/modules/SiteItem.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'comment') {
+    Auth::requireFormToken();
     $commentRedirect = $_SERVER['REQUEST_URI'] ?? '/';
     $commentPath = parse_url($commentRedirect, PHP_URL_PATH) ?: '/';
     $commentPostSlug = basename(trim($commentPath, '/'));
@@ -62,6 +63,7 @@ if (!function_exists('header_nav_href')) {
     function header_nav_href($url) {
         $url = trim($url ?? '');
 
+        if (in_array($url, ['#blog', '/#blog'], true)) return '/blog/';
         if ($url === '') {
             return '#';
         }
@@ -93,6 +95,9 @@ if (!function_exists('header_canonical_url')) {
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    <?php if (MOBILE_UI && !empty($blogHighlights[0]['featured_image'])): ?>
+    <link rel="preload" as="image" href="<?= htmlspecialchars($blogHighlights[0]['featured_image']) ?>" fetchpriority="high">
+    <?php endif; ?>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9305720517203277"
         crossorigin="anonymous"></script>
     <!-- Google tag (gtag.js) -->
@@ -104,7 +109,7 @@ if (!function_exists('header_canonical_url')) {
         gtag("config", "G-2MY42MNGZ0");
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="<?= htmlspecialchars($metaDescription ?? $siteDescription) ?>">
     <?php if (!empty($metaKeywords)): ?>
         <meta name="keywords" content="<?= htmlspecialchars($metaKeywords) ?>">
@@ -122,9 +127,11 @@ if (!function_exists('header_canonical_url')) {
     <meta name="twitter:title" content="<?= htmlspecialchars($metaOgTitle ?? ($pageTitle ?? $siteTitle)) ?>">
     <meta name="twitter:description" content="<?= htmlspecialchars($metaDescription ?? $siteDescription) ?>">
     <meta name="twitter:image" content="<?= htmlspecialchars($metaImage ?? header_site_base_url() . '/images/favicon-apple.jpg') ?>">
+    <?php if (!MOBILE_UI): ?>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <?php endif; ?>
     <link rel="icon" href="/images/favicon-apple.jpg" type="image/jpeg">
-    <link rel="apple-touch-icon" href="/images/favicon-apple.jpg">
+    <?php if (!MOBILE_UI): ?><link rel="apple-touch-icon" href="/images/favicon-apple.jpg"><?php endif; ?>
     <title><?= htmlspecialchars($pageTitle ?? $siteTitle) ?></title>
     <meta property="og:locale" content="pt_BR">
     <?php if (str_starts_with(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/blog')): ?>
@@ -141,6 +148,7 @@ if (!function_exists('header_canonical_url')) {
         'inLanguage' => 'pt-BR'
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>
     </script>
+    <?php if (!MOBILE_UI): ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <style>
         * {
@@ -591,8 +599,18 @@ if (!function_exists('header_canonical_url')) {
             margin: 2rem 0;
         }
     </style>
+    <?php endif; ?>
+    <?php if (!MOBILE_UI || isset($blogPostSlug)): ?>
+    <link rel="stylesheet" href="/blog/editorial.css?v=<?= substr(hash_file('sha256',__DIR__.'/../blog/editorial.css'),0,16) ?>">
+    <?php endif; MobileUI::head('public'); ?>
 </head>
+<?php if (MOBILE_UI): ?>
+<body class="m-app m-public">
+    <a class="skip-main" href="#primary">Pular para o conteúdo</a>
+    <?php $mobileArea='public'; include __DIR__.'/../mobile/views/shell.php'; return; ?>
+<?php endif; ?>
 <body>
+    <a class="skip-main" href="#primary">Pular para o conteúdo</a>
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container">
             <a class="navbar-brand" href="/#home" aria-label="<?= htmlspecialchars($siteTitle) ?>">
@@ -602,14 +620,14 @@ if (!function_exists('header_canonical_url')) {
                     <?= htmlspecialchars($siteTitle) ?>
                 <?php endif; ?>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Menu principal">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <?php foreach ($navbarItems as $navItem): ?>
                         <li class="nav-item">
-                            <a class="nav-link" href="<?= htmlspecialchars(header_nav_href($navItem['primary_url'] ?? '')) ?>">
+                            <a class="nav-link" <?= header_nav_href($navItem['primary_url'] ?? '') === '/blog/' && str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/blog/') ? 'aria-current="location"' : '' ?> href="<?= htmlspecialchars(header_nav_href($navItem['primary_url'] ?? '')) ?>">
                                 <?= htmlspecialchars($navItem['title']) ?>
                             </a>
                         </li>

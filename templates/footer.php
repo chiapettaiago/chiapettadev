@@ -1,6 +1,15 @@
 <?php
 require_once __DIR__ . '/../admin/modules/SiteItem.php';
 
+if (MOBILE_UI) { ?>
+    <footer class="m-footer">
+        <a href="/sobre/">Sobre</a><a href="/servicos/">Serviços</a><a href="/privacidade/">Privacidade</a>
+        <a href="/termos/">Termos</a><a href="/links">Contato</a>
+        <a href="https://wa.me/5521972940130">WhatsApp</a>
+        <small>© <?= date('Y') ?> Iago Filgueiras Chiapetta</small>
+    </footer>
+</body></html>
+<?php return; }
 $footerProjects = SiteItem::getPublishedBySection('project', 3);
 $footerSiteTitle = $siteTitle ?? 'ChiapettaDev';
 $footerBrandType = $headerBrandType ?? 'text';
@@ -66,7 +75,7 @@ if (!function_exists('footer_link_target')) {
                     <div style="display: flex; flex-direction: column; gap: 0.75rem;">
                         <p style="color: var(--text-muted); margin: 0;">
                             <strong>Email:</strong><br>
-                            <a href="mailto:iagochiapetta@gmail.com" style="color: var(--accent); text-decoration: none;">iagochiapetta@gmail.com</a>
+                            <a href="mailto:iago.chiapetta@chiapettadev.me" style="color: var(--accent); text-decoration: none;">iago.chiapetta@chiapettadev.me</a>
                         </p>
                         <p style="color: var(--text-muted); margin: 0;">
                             <strong>WhatsApp:</strong><br>

@@ -11,6 +11,7 @@ if (!Auth::hasPermission('admin')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -56,7 +57,7 @@ $users = Database::getInstance()->select('users', "1=1 ORDER BY created_at DESC"
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Usuários | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -301,9 +302,10 @@ $users = Database::getInstance()->select('users', "1=1 ORDER BY created_at DESC"
             }
         }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="container">
         <div class="header">
@@ -320,6 +322,7 @@ $users = Database::getInstance()->select('users', "1=1 ORDER BY created_at DESC"
             <div class="form-section">
                 <h2><i class="fas fa-user-plus"></i> Novo Usuário</h2>
                 <form method="POST">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="create">
 
                     <div class="form-group">
@@ -381,6 +384,7 @@ $users = Database::getInstance()->select('users', "1=1 ORDER BY created_at DESC"
                                     <td>
                                         <?php if (intval($u['id']) !== intval($user['id'])): ?>
                                             <form method="POST" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja excluir este usuário? O conteúdo criado por ele será transferido para sua conta.');">
+                                                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="user_id" value="<?= intval($u['id']) ?>">
                                                 <button type="submit" class="btn-small btn-delete">

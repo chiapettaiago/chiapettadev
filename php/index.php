@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../admin/modules/Auth.php";
+Auth::requireFormToken();
 require_once __DIR__ . "/../admin/modules/Captcha.php";
 
 $phpQuestError = "";
@@ -40,9 +41,12 @@ if ($phpQuestUser) {
         gtag("config", "G-2MY42MNGZ0");
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>PHP Quest - Aprenda PHP Brincando</title>
 
+    <?php if (MOBILE_UI): ?>
+    <link rel="stylesheet" href="<?= MobileUI::asset('quest.css') ?>">
+    <?php else: ?>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -68,6 +72,7 @@ if ($phpQuestUser) {
         }
     </script>
 
+    <?php endif; ?>
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -193,8 +198,10 @@ if ($phpQuestUser) {
             .php-header-controls { width: 100%; justify-content: flex-end; }
         }
     </style>
+<?php MobileUI::head('course'); ?>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-php-accent selection:text-white">
+<body class="min-h-screen flex flex-col justify-between selection:bg-php-accent selection:text-white<?= MOBILE_UI ? ' m-app m-course' : '' ?>">
+<?php if (MOBILE_UI) { $mobileArea='course'; include __DIR__.'/../mobile/views/shell.php'; } ?>
 
     <!-- AUTH SCREEN OVERLAY -->
     <div id="auth-screen" class="<?= $phpQuestUser ? 'hidden ' : '' ?>fixed inset-0 bg-[#0b0f19] z-[100] flex items-center justify-center p-4 flex-col transition-all duration-300">
@@ -208,6 +215,7 @@ if ($phpQuestUser) {
 
         <div class="glass-panel-glow max-w-sm w-full rounded-2xl p-6 border border-slate-700">
             <form id="auth-form" class="space-y-4" method="POST" action="/php/">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="php_quest_login">
                 <div id="auth-error" class="<?= $phpQuestError === '' ? 'hidden ' : '' ?>bg-red-500/20 text-red-400 border border-red-500/50 rounded-xl p-3 text-xs font-medium text-center"><?= htmlspecialchars($phpQuestError) ?></div>
 

@@ -165,10 +165,11 @@ class Post {
         $post = Database::getInstance()->selectOne('posts', "slug = ?", [$slug]);
         if (!$post) return null;
 
-        // Incrementar visualizações
-        Database::getInstance()->update('posts', 
-            ['views' => $post['views'] + 1],
-            "id = {$post['id']}"
+        if ($post['status'] !== 'published') return null;
+
+        Database::getInstance()->query(
+            'UPDATE posts SET views = COALESCE(views, 0) + 1, updated_at = updated_at WHERE id = ?',
+            [$post['id']]
         );
 
         $post['tags'] = self::getTags($post['id']);
@@ -188,6 +189,12 @@ class Post {
         if (!empty($filters['status'])) {
             $where[] = 'p.status = ?';
             $params[] = (string) $filters['status'];
+        }
+
+        if (($filters['category_slug'] ?? '') !== '') {
+            $where[] = 'EXISTS (SELECT 1 FROM post_categories cats JOIN categories topic ON topic.id=cats.category_id
+                WHERE cats.post_id=p.id AND topic.slug=?)';
+            $params[] = $filters['category_slug'];
         }
 
         if (!empty($filters['author_id'])) {
@@ -216,6 +223,7 @@ class Post {
 
         if (!empty($filters['limit'])) {
             $sql .= ' LIMIT ' . max(1, intval($filters['limit']));
+            if (isset($filters['offset'])) $sql .= ' OFFSET ' . max(0, (int)$filters['offset']);
         }
 
         return Database::getInstance()->query($sql, $params)->fetchAll(PDO::FETCH_ASSOC);

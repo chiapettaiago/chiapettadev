@@ -29,6 +29,7 @@ $commentUser = Auth::getCurrentUser();
 
             <?php if ($commentUser): ?>
                 <form method="POST" class="comment-form">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="comment">
                     <label for="comment">Comentar como <?= htmlspecialchars($commentUser['full_name']) ?></label>
                     <textarea id="comment" name="comment" rows="4" maxlength="2000" required placeholder="Escreva seu comentário..."></textarea>

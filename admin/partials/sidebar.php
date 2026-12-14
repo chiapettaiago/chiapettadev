@@ -89,7 +89,7 @@ $adminMenu = [
                 'exclude_query' => ['new' => '1'],
             ],
             [
-                'label' => 'Adicionar novo',
+                'label' => 'Novo post',
                 'icon' => 'fas fa-plus',
                 'href' => '/admin/posts?new=1',
                 'match' => ['/admin/posts'],
@@ -123,7 +123,7 @@ $adminMenu = [
                 'exclude_query' => ['new' => '1'],
             ],
             [
-                'label' => 'Adicionar nova',
+                'label' => 'Nova página',
                 'icon' => 'fas fa-plus',
                 'href' => '/admin/paginas?new=1',
                 'match' => ['/admin/paginas'],
@@ -145,7 +145,7 @@ $adminMenu = [
                 'exclude_query' => ['new' => '1'],
             ],
             [
-                'label' => 'Adicionar novo',
+                'label' => 'Nova apresentação',
                 'icon' => 'fas fa-plus',
                 'href' => '/admin/slides?new=1',
                 'match' => ['/admin/slides'],
@@ -167,7 +167,7 @@ $adminMenu = [
                 'exclude_section' => 'nav',
             ],
             [
-                'label' => 'Menu da navegação',
+                'label' => 'Menu de navegação',
                 'icon' => 'fas fa-bars',
                 'href' => '/admin/aparencia?section=nav',
                 'match' => ['/admin/aparencia'],
@@ -215,8 +215,13 @@ $adminMenu = [
     ],
 ];
 ?>
-<?php $toolbarInitial = cms_toolbar_initial($toolbarUser); ?>
-<link rel="stylesheet" href="/admin/assets/admin.css?v=20260805e">
+<?php if (MOBILE_UI) {
+    $mobileArea='studio';
+    include __DIR__.'/../../mobile/views/shell.php';
+    echo '<main class="admin-main" id="primary">';
+    return;
+}
+$toolbarInitial = cms_toolbar_initial($toolbarUser); ?>
 <style id="adminMobileNavigationCritical">
 @media (max-width: 768px) {
     html,
@@ -288,11 +293,14 @@ $adminMenu = [
     }
 }
 </style>
+<link rel="stylesheet" href="/admin/assets/studio.css?v=<?= substr(hash_file('sha256', __DIR__.'/../assets/studio.css'),0,16) ?>">
+<script defer src="/admin/assets/studio.js?v=<?= substr(hash_file('sha256', __DIR__.'/../assets/studio.js'),0,16) ?>"></script>
 <header class="admin-toolbar" role="banner">
     <div class="admin-toolbar-left">
+        <button id="nav-toggle" type="button" aria-label="Alternar menu lateral" aria-controls="studio-nav" aria-expanded="true"><i class="fas fa-bars"></i></button>
         <a href="/admin/painel" class="admin-toolbar-brand" aria-label="Ir para o painel">
             <span class="admin-toolbar-logo">
-                <i class="fas fa-sitemap"></i>
+                <i class="fas fa-feather-pointed"></i>
             </span>
             <span class="admin-toolbar-title">ChiapettaDev</span>
         </a>
@@ -320,49 +328,13 @@ $adminMenu = [
     </div>
 </header>
 
-<aside class="admin-sidebar">
-    <div class="admin-sidebar-brand">
-        <img src="/images/favicon-apple.jpg" alt="ChiapettaDev" class="admin-sidebar-logo">
-        <div>
-            <h2>ChiapettaDev</h2>
-            <p>Painel administrativo</p>
-        </div>
-    </div>
-
-    <nav class="admin-sidebar-nav" aria-label="Menu administrativo">
-        <ul class="admin-sidebar-menu">
-            <?php foreach ($adminMenu as $item): ?>
-                <?php $groupActive = cms_menu_group_active($currentPath, $currentQuery, $item); ?>
-                <li class="admin-sidebar-item <?= $groupActive ? 'active' : '' ?>">
-                    <a href="<?= htmlspecialchars($item['href']) ?>" class="admin-sidebar-link <?= cms_menu_item_active($currentPath, $currentQuery, $item) ? 'active' : '' ?>">
-                        <i class="<?= htmlspecialchars($item['icon']) ?>"></i>
-                        <span><?= htmlspecialchars($item['label']) ?></span>
-                        <?php if (!empty($item['children'])): ?>
-                            <i class="fas fa-chevron-down admin-sidebar-chevron"></i>
-                        <?php endif; ?>
-                    </a>
-
-                    <?php if (!empty($item['children'])): ?>
-                        <ul class="admin-sidebar-submenu">
-                            <?php foreach ($item['children'] as $child): ?>
-                                <li>
-                                    <a href="<?= htmlspecialchars($child['href']) ?>" class="<?= cms_menu_item_active($currentPath, $currentQuery, $child) ? 'active' : '' ?>">
-                                        <i class="<?= htmlspecialchars($child['icon']) ?>"></i>
-                                        <span><?= htmlspecialchars($child['label']) ?></span>
-                                    </a>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+<aside class="admin-sidebar" id="studio-nav">
+    <nav aria-label="Menu administrativo">
+        <?php $menuGroup = 'desktop-nav'; include __DIR__.'/menu-items.php'; ?>
     </nav>
-
-    <div class="admin-sidebar-footer">
-        <a href="/admin/sair" class="admin-sidebar-logout">
-            <i class="fas fa-right-from-bracket"></i>
-            <span>Sair</span>
+    <div class="tree-footer">
+        <a href="/admin/sair" class="tree-row" aria-label="Sair" title="Sair">
+            <i class="fas fa-right-from-bracket" aria-hidden="true"></i><span>Sair</span>
         </a>
     </div>
 </aside>
@@ -411,30 +383,7 @@ $mobileMoreActive = !in_array($currentPath, [
         </header>
 
         <div class="admin-mobile-sheet-content">
-            <ul class="admin-mobile-all-menu">
-                <?php foreach ($adminMenu as $item): ?>
-                    <?php $groupActive = cms_menu_group_active($currentPath, $currentQuery, $item); ?>
-                    <li class="<?= $groupActive ? 'active' : '' ?>">
-                        <a href="<?= htmlspecialchars($item['href']) ?>">
-                            <span class="admin-mobile-menu-icon"><i class="<?= htmlspecialchars($item['icon']) ?>"></i></span>
-                            <span><?= htmlspecialchars($item['label']) ?></span>
-                            <i class="fas fa-chevron-right"></i>
-                        </a>
-                        <?php if (!empty($item['children'])): ?>
-                            <ul>
-                                <?php foreach ($item['children'] as $child): ?>
-                                    <li>
-                                        <a href="<?= htmlspecialchars($child['href']) ?>" class="<?= cms_menu_item_active($currentPath, $currentQuery, $child) ? 'active' : '' ?>">
-                                            <i class="<?= htmlspecialchars($child['icon']) ?>"></i>
-                                            <span><?= htmlspecialchars($child['label']) ?></span>
-                                        </a>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+            <?php $menuGroup = 'mobile-nav'; include __DIR__.'/menu-items.php'; ?>
         </div>
 
         <footer>
@@ -447,7 +396,7 @@ $mobileMoreActive = !in_array($currentPath, [
 <main class="admin-main">
 <script>
 (function () {
-    document.body.classList.add('admin-sidebar-collapsed');
+
 
     const desktopSidebar = document.querySelector('.admin-sidebar');
     const desktopToolbar = document.querySelector('.admin-toolbar');

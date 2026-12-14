@@ -1,0 +1,149 @@
+:root {
+    --cms-bg:#f5f7f6; --cms-sidebar-width:230px; --cms-toolbar-height:60px;
+    --cms-text:#172d2a; --cms-muted:#556865; --cms-border:#dce5e1;
+    --cms-accent:#096957; --cms-sidebar-glow:none; --cms-shadow:0 2px 5px #16383105;
+    --ink:#102e2c; --mint:#b7f1ce;
+}
+body { font-family:Inter,system-ui,sans-serif; }
+.admin-toolbar,.admin-sidebar { background:var(--ink)!important; box-shadow:none!important; }
+.admin-toolbar { padding:0 22px; }
+.admin-toolbar .admin-toolbar-logo,.admin-toolbar .admin-toolbar-avatar {
+    color:#123b32; background:var(--mint); border-radius:9px; width:32px;height:32px;
+}
+.admin-toolbar .admin-toolbar-title { font-size:1.05rem; letter-spacing:-.035em; }
+.admin-toolbar .admin-toolbar-action { border:1px solid #ffffff36; border-radius:8px; padding:7px 12px; }
+#nav-toggle { background:none; color:white; border:none; padding:8px; }
+.admin-sidebar { overflow-y:auto; overflow-x:hidden; padding:14px 12px!important; }
+.studio-date { font:700 .7rem/1.6 system-ui; letter-spacing:.12em; text-transform:uppercase; }
+.studio-date { color:var(--cms-muted); }
+.admin-main > :is(.container,.backup-container,.overview,.wp-editor-shell) { max-width:1390px; margin-inline:auto; }
+.admin-main :is(.header,.page-header,.categories-header,.wp-editor-header) {
+    background:transparent!important; border:0!important; box-shadow:none!important;
+    margin:0 0 24px; padding:0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+}
+.admin-main h1 { font-size:clamp(1.6rem,2.5vw,2.2rem)!important; font-weight:730; letter-spacing:-.045em; margin:0; line-height:1.18; }
+.admin-main h1 > i { display:none; }
+.admin-main h2 { font-size:1.18rem; font-weight:680; letter-spacing:-.022em; scroll-margin-top:90px; }
+.admin-main :is(.section,.panel,.category-card,.stat,.stat-card,.form-card,.user-card,.wp-publish-box,.wp-metabox,.wp-slide-card,.table-responsive,.table-wrap,.gallery-item,.category-table-wrap) {
+    background:white!important; border:1px solid var(--cms-border)!important; border-radius:15px!important;box-shadow:var(--cms-shadow)!important;
+}
+.admin-main :is(.table-wrap,.category-table-wrap,.table-responsive) { overflow:auto; }
+.admin-main :is(.table,.category-table) { margin:0; border-collapse:collapse; font-size:.9rem; }
+.admin-main :is(.table,.category-table) :is(th,td) { vertical-align:middle; border-color:#e6ece9!important; padding:16px 14px; }
+.admin-main :is(.table,.category-table) th { background:#f7faf9!important; font-size:.78rem; font-weight:650; color:#46615b!important; }
+.admin-main .table tbody tr:hover td { background:#f4fbf8!important; }
+.admin-main .table small { display:inline-block; color:var(--cms-muted); overflow-wrap:anywhere; font-size:.78rem; }
+.admin-main .story-title { color:var(--ink); font-weight:650; text-decoration:none; }
+.admin-main .story-title:hover { text-decoration:underline; }
+.admin-main :is(.btn-primary,.btn-submit,.btn-upload,.overview-head a) { background:var(--cms-accent)!important; color:white!important; border:0!important; border-radius:10px!important; box-shadow:none!important; padding:11px 17px; font-weight:620; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.admin-main :is(.btn-primary,.btn-submit,.btn-upload,.overview-head a):hover { background:#074b40!important; }
+.admin-main .btn-small { border:0!important; box-shadow:none; border-radius:8px; font-size:.82rem; min-height:34px; padding:7px 10px; }
+.admin-main .btn-edit,.admin-main .btn-view { background:#e6f5ee!important; color:#105944!important; }
+.admin-main .btn-delete { background:#fff2ef!important; color:#ac302a!important; }
+.admin-main .badge { border-radius:30px; font-size:.75rem; padding:6px 10px; }
+.admin-main .badge-published { background:#def7ea!important; color:#126346!important; }
+.admin-main .badge-draft { background:#fff1d0!important; color:#76420d!important; }
+.admin-main .badge-scheduled { background:#efecff!important; color:#5341ab!important; }
+.admin-main :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea) { border-radius:9px!important; border-color:#cedbd6!important; }
+.admin-main .wp-metabox-title { background:#f6faf8!important; border-radius:14px 14px 0 0; color:var(--ink)!important; font-weight:650; }
+.admin-main .wp-editor-title-input { font-size:clamp(1.35rem,2vw,2rem)!important; letter-spacing:-.035em; }
+.admin-main .upload-section { background:#ecf7f1!important; border:2px dashed #83b6a6!important; border-radius:16px; }
+.admin-main .gallery-item { overflow:hidden; }
+.admin-main .overview .gallery-item-title { padding:10px; }
+.list-tools,.settings-links { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:0 0 18px; }
+.admin-main .list-tools input { width:min(100%,360px)!important; flex:0 1 360px; }
+.admin-main .list-tools select { width:auto!important; }
+.list-tools output { color:var(--cms-muted); margin-left:auto; font-size:.84rem; }
+.settings-links a { background:white; color:var(--cms-accent); text-decoration:none; font-size:.87rem; padding:9px 14px; border:1px solid var(--cms-border); border-radius:10px; }
+.settings-links a:hover { border-color:currentColor; }
+.admin-main [hidden] { display:none!important; }
+@media(min-width:769px) {
+    .admin-main { padding:calc(var(--cms-toolbar-height) + 32px) clamp(20px,3vw,48px) 45px!important; }
+    .admin-main > :is(.container,.backup-container,.wp-editor-shell) { padding:0!important; }
+    body.studio-focus #studio-nav,body.studio-focus .admin-toolbar {display:none!important}
+    body.studio-focus main.admin-main {margin:0 auto!important; padding-top:28px!important}
+    body.studio-focus .wp-editor-layout {display:block!important;max-width:900px;margin:auto}
+    body.studio-focus .wp-editor-aside {position:static;margin-top:24px}
+    body.studio-focus .wp-editor-shell {max-width:900px}
+}
+@media(max-width:768px) {
+    .admin-main .wp-editor-header-actions button[aria-pressed] {display:none!important}
+    .admin-main > :is(.container,.backup-container,.wp-editor-shell) {padding:20px 15px 100px!important}
+    .admin-main .list-tools input {flex-basis:100%}
+    .admin-main .overview .table :is(td,th) {padding:12px 3px}
+    .admin-main :is(.table-wrap,.table-responsive,.category-table-wrap) table {min-width:640px}
+    .admin-main .overview .gallery {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    body .admin-mobile-bottom-nav {background:var(--ink)!important}
+    .admin-main .header h1 {overflow-wrap:anywhere}
+}
+.admin-main .list-tools :is(input,select) { padding:10px 14px!important; border:1px solid #cedbd6!important; background:white!important; min-height:42px; font-size:.93rem; color:var(--ink); }
+.admin-main :is(.category-card,.wp-editor-main,.wp-editor-aside,.wp-metabox,.wp-slide-card,.wp-metabox-body,.wp-slide-card-body) { min-width:0; max-width:100%; }
+.admin-main .wp-editor-header-actions button[aria-pressed] { font-size:.88rem; }
+@media(max-width:768px) {
+    .admin-main .categories-layout { grid-template-columns:minmax(0,1fr)!important; }
+    .admin-main .table-responsive:has(.table), .admin-main .table-wrap:has(.table) { border:0!important;background:none!important }
+    .admin-main :is(.table-responsive,.table-wrap) table.table,
+    .admin-main :is(.table-responsive,.table-wrap) .table tbody { display:block; min-width:0!important; width:100%!important }
+    .admin-main :is(.table-responsive,.table-wrap) .table thead {position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+    .admin-main :is(.table-responsive,.table-wrap) .table tr:not([hidden]) {display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:white; border:1px solid var(--cms-border); padding:16px; margin-bottom:12px; border-radius:14px}
+    .admin-main :is(.table-responsive,.table-wrap) .table td {display:block; border:0!important; width:auto!important; padding:0!important; font-size:.83rem; max-width:100%; overflow-wrap:anywhere}
+    .admin-main :is(.table-responsive,.table-wrap) .table td:is(:first-child,:last-child) { flex-basis:100%; font-size:.95rem; }
+    .admin-main .action-buttons { display:flex!important;flex-direction:row!important; flex-wrap:wrap; justify-content:flex-start; }
+    .admin-main .action-buttons > * {width:auto!important}
+    .admin-main .wp-editor-layout {grid-template-columns:minmax(0,1fr)!important}
+    .admin-main .wp-editor-shell {overflow-wrap:anywhere}
+    .admin-main .wp-editor-shell .tox-tinymce {max-width:100%}
+    body .admin-mobile-bottom-nav :is(a,button).active {background:#096957!important}
+}
+.dashboard-insights {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr); gap:22px}
+.dashboard-insights .section {min-width:0}
+.dashboard-insights .popular-stories h2 {margin-bottom:4px;font-size:1.06rem}
+.popular-stories p {font-size:.83rem;color:var(--cms-muted)}
+.popular-stories a {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;align-items:center;color:var(--ink);text-decoration:none;font-size:.875rem;margin-top:17px}
+.popular-stories span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.popular-stories a:hover {color:var(--cms-accent);text-decoration:underline}
+.popular-stories progress {grid-column:1/-1;width:100%;height:5px;accent-color:#158774;border-radius:5px;overflow:hidden}
+.popular-stories progress::-webkit-progress-bar {background:#e6efea}
+.popular-stories progress::-webkit-progress-value {background:#158774}
+.admin-main .form-section {background:white!important;border:1px solid var(--cms-border)!important;border-radius:15px!important}
+@media(max-width:1150px){.dashboard-insights{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+/* Navegação compartilhada pelo painel e pelo menu Mais. */
+#studio-nav {
+    --tree-text:#deede8; --tree-muted:#97b9b0; --tree-line:#365651;
+    --tree-hover:#204640; --tree-selected:#b7f1ce; --tree-ink:#103a30;
+}
+.admin-mobile-sheet-content {
+    --tree-text:#173531; --tree-muted:#526f67; --tree-line:#d6e5df;
+    --tree-hover:#edf5f1; --tree-selected:#cff3df; --tree-ink:#084f40;
+}
+.cms-tree, .cms-tree ul {list-style:none; padding:0; margin:0}
+.cms-tree li {margin:0;padding:0}
+.cms-tree .tree-heading {color:var(--tree-muted); font:700 11px/16px system-ui; letter-spacing:.12em; text-transform:uppercase; padding:17px 12px 6px}
+.cms-tree a,.tree-row {
+    color:var(--tree-text); text-decoration:none; font-size:14px; line-height:1.3;
+    padding:0 12px; border-radius:9px; cursor:pointer; font-weight:500;
+}
+.tree-row {display:grid;grid-template-columns:18px 1fr 14px; align-items:center; gap:12px;min-height:41px; margin:2px 0;list-style:none}
+.tree-row::-webkit-details-marker {display:none}
+.tree-row i {text-align:center;font-size:15px}
+.tree-row .tree-arrow {font-size:10px;transition:transform .16s}
+.cms-tree details[open] .tree-arrow {transform:rotate(90deg)}
+.tree-row:hover,.cms-tree a:hover,.cms-tree details[open] summary {background:var(--tree-hover);color:var(--tree-text)}
+.cms-tree a[aria-current],.cms-tree .current-group:not([open]) summary {
+    background:var(--tree-selected); color:var(--tree-ink); font-weight:650;
+}
+.cms-tree details ul {border-left:1px solid var(--tree-line);margin:4px 0 8px 21px;padding-left:9px}
+.cms-tree details a {display:flex;align-items:center;min-height:35px;padding:6px 11px;font-size:13px;margin:2px 0}
+.tree-footer {border-top:1px solid var(--tree-line);margin-top:16px;padding-top:10px}
+.tree-row:focus-visible,.cms-tree a:focus-visible {outline:2px solid #38b897;outline-offset:-2px}
+@media(min-width:769px){
+    body.admin-sidebar-collapsed #studio-nav {width:56px!important;padding-inline:7px!important;overflow-y:auto!important}
+    body.admin-sidebar-collapsed #studio-nav :is(.tree-heading,.tree-arrow,.tree-row span,details ul) {display:none}
+    body.admin-sidebar-collapsed #studio-nav .tree-row {grid-template-columns:1fr;justify-items:center;padding:0}
+    body.admin-sidebar-collapsed #studio-nav .current-group summary {background:var(--tree-selected);color:var(--tree-ink)}
+}
+@media(max-width:768px) {
+    .cms-tree .tree-row {min-height:46px;font-size:16px}
+    .cms-tree details a {min-height:44px;font-size:15px}
+}

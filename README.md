@@ -380,3 +380,7 @@ Este repositório aparenta ser um projeto pessoal/privado. Defina uma licença a
 ## Status
 
 Projeto em evolução contínua para o site ChiapettaDev, com foco em autonomia editorial, simplicidade operacional e facilidade de manutenção em hospedagem PHP.
+
+## Desktop e mobile
+
+Toda nova funcionalidade deve contemplar as duas interfaces, preservar links diretos e usar as mesmas regras de autorização e validação no servidor. Teste os dois modos antes de publicar. Consulte [MOBILE.md](MOBILE.md) para estrutura, compilação, PWA, segurança e roteiro de regressão.

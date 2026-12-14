@@ -6,6 +6,19 @@
 require_once __DIR__ . '/../../db/config.php';
 
 class Auth {
+    public static function formToken() {
+        return $_SESSION['form_token'] ??= bin2hex(random_bytes(32));
+    }
+
+    public static function requireFormToken() {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') return;
+        $token = $_POST['_form_token'] ?? null;
+        if (!is_string($token) || !hash_equals(self::formToken(), $token)) {
+            http_response_code(403);
+            exit('Formulário expirado. Reabra a página e tente novamente.');
+        }
+    }
+
     private static function startUserSession($user, $source = 'password') {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
@@ -186,7 +199,7 @@ class Auth {
      * Criar ou autenticar uma conta pública validada pelo Appwrite.
      * Contas novas recebem sempre o papel reader.
      */
-    public static function loginAppwriteReader($account) {
+    public static function loginAppwriteReader($account, bool $cmsOnly = false) {
         try {
             $externalId = trim((string) ($account['$id'] ?? ''));
             $email = strtolower(trim((string) ($account['email'] ?? '')));
@@ -196,12 +209,17 @@ class Auth {
                 return ['success' => false, 'message' => 'A conta do Google não forneceu uma identidade válida'];
             }
 
-            if (array_key_exists('emailVerification', $account) && !$account['emailVerification']) {
+            if (($account['emailVerification'] ?? false) !== true || ($account['status'] ?? false) !== true) {
                 return ['success' => false, 'message' => 'Use uma conta Google com email verificado'];
             }
 
             $db = Database::getInstance();
             $user = $db->selectOne('users', 'email = ?', [$email]);
+
+            if ($cmsOnly && (!$user || $user['status'] !== 'active'
+                || !in_array($user['role'], ['author', 'editor', 'admin'], true))) {
+                return ['success' => false, 'message' => 'Use o e-mail Google de uma conta ativa da equipe do CMS.', 'restricted' => true];
+            }
 
             if (!$user) {
                 $baseUsername = strtolower((string) preg_replace('/[^a-zA-Z0-9_.-]+/', '', strstr($email, '@', true) ?: 'leitor'));
@@ -387,8 +405,29 @@ class Auth {
     }
 }
 
-// Inicializar sessão
+// A mesma sessão atende as duas interfaces.
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params([
+        'path'=>'/', 'httponly'=>true, 'samesite'=>'Lax',
+        'secure'=>!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
+    ]);
+}
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-?>
+require_once __DIR__.'/../../mobile/bootstrap.php';
+
+// Complementa os tokens próprios de cada fluxo sem alterar o contrato dos formulários.
+if (PHP_SAPI !== 'cli' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $siteOrigin = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '');
+    $fetchSite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+    $sameSiteFetch = $fetchSite === 'same-origin';
+    if (!$sameSiteFetch && ($fetchSite === 'cross-site'
+        || ($requestOrigin !== '' && strcasecmp($requestOrigin, $siteOrigin) !== 0))) {
+        http_response_code(403);
+        exit('A origem da solicitação não corresponde ao site. Reabra a página e tente novamente.');
+    }
+}

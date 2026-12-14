@@ -8,7 +8,7 @@ if (!$managedPage || ($managedPage['status'] ?? '') !== 'published') {
     exit;
 }
 
-$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.tech');
+$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.me');
 $pageTitle = $managedPage['title'] . ' | ChiapettaDev';
 $plainContent = trim((string) preg_replace('/\s+/', ' ', strip_tags($managedPage['content'])));
 $metaDescription = function_exists('mb_substr') ? mb_substr($plainContent, 0, 160) : substr($plainContent, 0, 160);

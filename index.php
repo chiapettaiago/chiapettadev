@@ -1,4 +1,11 @@
 <?php
+// CloudPanel encaminha URLs sem arquivo físico para index.php.
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if (!in_array($requestPath, ['/', '/index.php'], true)) {
+    require __DIR__ . '/router.php';
+    return;
+}
+
 require_once __DIR__ . '/admin/modules/SiteItem.php';
 require_once __DIR__ . '/admin/modules/Post.php';
 
@@ -29,48 +36,66 @@ function link_target($url) {
     return preg_match('/^https?:\/\//i', $url ?? '') ? ' target="_blank" rel="noopener"' : '';
 }
 ?>
-<?php include 'templates/header.php'; ?>
+<?php require_once __DIR__.'/templates/reading.php'; include 'templates/header.php'; ?>
 <?php require 'functions/conn.php'?>
 
 <main id="primary">
-    <!-- Hero Section -->
+    <?php if (MOBILE_UI): ?>
+        <?php include __DIR__.'/mobile/views/home.php'; ?>
+    <?php else: ?>
     <section class="hero" id="home">
-        <div class="container text-center">
-            <h1 class="hero-title">
-                Olá, eu sou <span class="highlight">Iago Filgueiras<br>Chiapetta</span>
-            </h1>
-            <p class="hero-subtitle">Desenvolvedor Full Stack | Especialista em Python e Linux</p>
-            <div class="hero-buttons">
-                <a class="btn btn-primary" href="#orcamento">Solicitar orçamento</a>
-                <button class="btn btn-primary" onclick="document.getElementById('sobre').scrollIntoView({behavior: 'smooth'})">
-                    Sobre mim
-                </button>
-                <button class="btn btn-secondary" onclick="document.getElementById('projetos').scrollIntoView({behavior: 'smooth'})">
-                    Meus projetos
-                </button>
+        <div class="container intro">
+            <div class="intro-copy">
+                <p class="intro-role">Desenvolvedor Full Stack</p>
+                <h1>Iago Filgueiras<br>Chiapetta<span>.</span></h1>
+                <p class="intro-bio">Desenvolvo aplicações web e escrevo sobre Python, Linux e o dia a dia de quem programa.</p>
+                <div class="hero-buttons">
+                    <a class="btn btn-primary" href="/blog/">Ler o blog <span aria-hidden="true">→</span></a>
+                    <a class="btn btn-secondary" href="#orcamento">Solicitar orçamento</a>
+                </div>
             </div>
+            <img class="portrait" width="750" height="750" src="/images/profile.jpg" alt="Iago Filgueiras Chiapetta" fetchpriority="high">
         </div>
     </section>
 
+    <!-- Blog Section -->
+    <section id="blog">
+        <div class="container">
+            <div class="recent-head"><h2>Artigos recentes</h2><a href="/blog/">Ver todos →</a></div>
+            <div class="blog-grid">
+                <?php foreach ($blogHighlights as $post): ?>
+                    <div class="blog-card">
+                        <?php if (!empty($post['featured_image'])): ?>
+                            <a class="blog-card-image" href="/blog/<?= rawurlencode($post['slug']) ?>/">
+                                <img src="<?= htmlspecialchars($post['featured_image']) ?>" alt="<?= htmlspecialchars($post['title']) ?>" loading="lazy">
+                            </a>
+                        <?php endif; ?>
+                        <div class="home-meta"><?= date('d/m/Y',strtotime($post['published_at'] ?: $post['created_at'])) ?> · <?= reading_minutes($post['content']) ?> min de leitura</div>
+                        <h3><a href="/blog/<?= rawurlencode($post['slug']) ?>/"><?= htmlspecialchars($post['title']) ?></a></h3>
+                        <p><?= htmlspecialchars($post['excerpt'] ?: mb_substr(trim(strip_tags($post['content'])), 0, 170) . '…') ?></p>
+                        <a href="/blog/<?= rawurlencode($post['slug']) ?>/">Ler artigo →</a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
     <!-- About Section -->
     <section id="sobre">
         <div class="container">
             <h2>Sobre mim</h2>
             <div class="about-container">
-                <div class="about-image">
-                    <img src="/images/profile.jpg" alt="Foto de perfil">
-                </div>
                 <div class="about-content">
                     <h3>Desenvolvedor Full Stack</h3>
                     <p>Programador full stack apaixonado por tecnologia e inovação, com foco em transformar ideias em soluções eficientes e intuitivas.</p>
                     
                     <div>
-                        <h4>💼 Experiência</h4>
+                        <h4>Experiência</h4>
                         <p>Programador Web na UNIFESO e desenvolvedor Python freelancer, criando soluções personalizadas e explorando novas tecnologias.</p>
                     </div>
                     
                     <div>
-                        <h4>⚡ Especialidades</h4>
+                        <h4>Especialidades</h4>
                         <p>Especializado em Flask, SQLAlchemy, Bootstrap e bancos de dados MySQL/Oracle. Experiência em APIs, automação e desenvolvimento web responsivo.</p>
                     </div>
                 </div>
@@ -85,7 +110,7 @@ function link_target($url) {
             <div class="skills-grid">
                 <?php foreach ($skills as $skill): ?>
                     <div class="skill-card">
-                        <h4><?= htmlspecialchars($skill['title']) ?></h4>
+                        <?php if (MOBILE_UI): ?><h3><?= htmlspecialchars($skill['title']) ?></h3><?php else: ?><h4><?= htmlspecialchars($skill['title']) ?></h4><?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -101,7 +126,7 @@ function link_target($url) {
                     <div class="project-card">
                         <div class="project-image">
                             <?php if (!empty($project['image'])): ?>
-                                <img src="<?= htmlspecialchars($project['image']) ?>" alt="<?= htmlspecialchars($project['title']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
+                                <img loading="lazy" decoding="async" src="<?= htmlspecialchars($project['image']) ?>" alt="<?= htmlspecialchars($project['title']) ?>" style="width: 100%; height: 100%; object-fit: cover;">
                             <?php else: ?>
                                 <?= htmlspecialchars($project['icon'] ?: '💻') ?>
                             <?php endif; ?>
@@ -137,29 +162,6 @@ function link_target($url) {
         </div>
     </section>
 
-    <!-- Blog Section -->
-    <section id="blog">
-        <div class="container">
-            <h2>Blog</h2>
-            <div class="blog-grid">
-                <?php foreach ($blogHighlights as $post): ?>
-                    <div class="blog-card">
-                        <?php if (!empty($post['featured_image'])): ?>
-                            <a class="blog-card-image" href="/blog/<?= rawurlencode($post['slug']) ?>/">
-                                <img src="<?= htmlspecialchars($post['featured_image']) ?>" alt="<?= htmlspecialchars($post['title']) ?>" loading="lazy">
-                            </a>
-                        <?php endif; ?>
-                        <h3><?= htmlspecialchars($post['title']) ?></h3>
-                        <p><?= htmlspecialchars($post['excerpt'] ?: mb_substr(trim(strip_tags($post['content'])), 0, 170) . '…') ?></p>
-                        <a href="/blog/<?= rawurlencode($post['slug']) ?>/">Ler artigo →</a>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-            <div style="text-align: center; margin-top: 2rem;">
-                <a href="/blog/" class="btn btn-primary">Ver todos os posts</a>
-            </div>
-        </div>
-    </section>
     <!-- Quote Section -->
     <section id="orcamento" class="quote-section">
         <div class="container">
@@ -271,6 +273,6 @@ function link_target($url) {
     });
 </script>
 
-<script src="js/script.js"></script>
-<?php include 'templates/footer.php'; ?>
+<?php if (!MOBILE_UI): ?><script src="/js/script.js?v=<?= substr(hash_file('sha256',__DIR__.'/js/script.js'),0,16) ?>"></script>
+<?php endif; include 'templates/footer.php'; ?>
     

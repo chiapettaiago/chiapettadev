@@ -25,7 +25,7 @@ $userKey = (string) $learningUser["id"];
         gtag("config", "G-2MY42MNGZ0");
     </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Aprenda C# de forma interativa com lições, desafios de código, XP e progresso salvo.">
 <title>C# Odyssey — Aprenda C# interativamente</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,8 +46,10 @@ $userKey = (string) $learningUser["id"];
 .layout>main{min-width:0}@media(max-width:900px){.topbar-inner{flex-wrap:wrap;gap:10px}.stats{display:flex;order:3;width:100%;justify-content:space-between;overflow-x:auto;gap:12px;padding:9px 11px;scrollbar-width:none}.stats::-webkit-scrollbar{display:none}.profile{margin-left:auto}.layout{padding-top:16px}.sidebar{min-width:0}.sidebar #modules{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;scrollbar-width:thin}.module{min-width:min(280px,84vw);scroll-snap-align:start;margin-bottom:0}.workspace{grid-template-columns:minmax(0,1fr)}.card,.editor{min-width:0}.code{overflow-x:auto}.token,.primary,.secondary,.ghost{min-height:44px}.actions .primary{flex:1 0 100%;order:-1}.actions .secondary{flex:1}.cloud{min-height:40px}}@media(max-width:560px){.profile>span{display:none}.topbar-inner,.layout{padding-left:12px;padding-right:12px}.brand p{display:none}.logo{width:40px;height:40px}.hero{padding:18px}.hero:after{font-size:110px}.progress-overview{grid-template-columns:1fr 1fr}.overview-card:last-child{grid-column:1/-1}.lesson-body{padding:15px}.card-head{padding:14px}.code{font-size:11px;padding:12px;min-height:130px}.blank{min-width:66px}.cloud span{display:inline}.profile{gap:6px}.ghost{padding:7px 9px}}@media(max-width:380px){.cloud span{display:none}.brand h1{font-size:16px}}
 #gameConfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200}.hero.level-burst{animation:levelBurst .7s ease}.feedback.show{animation:feedbackPop .28s ease}.blank.ok{animation:correctPulse .5s ease}.sound-toggle.muted{color:var(--red);border-color:rgba(255,107,129,.35)}@keyframes levelBurst{0%,100%{box-shadow:none}45%{box-shadow:0 0 48px rgba(155,124,255,.65);transform:translateY(-2px)}}@keyframes feedbackPop{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}@keyframes correctPulse{50%{transform:scale(1.08);box-shadow:0 0 18px rgba(66,223,160,.5)}}@media(prefers-reduced-motion:reduce){.hero.level-burst,.feedback.show,.blank.ok,.blank.bad{animation:none!important}.token{transition:none}}
 </style>
+<?php MobileUI::head('course'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-course' : '' ?>">
+<?php if (MOBILE_UI) { $mobileArea='course'; include __DIR__.'/../mobile/views/shell.php'; } ?>
 <canvas id="gameConfetti" aria-hidden="true"></canvas>
 
 <header class="topbar"><div class="topbar-inner">

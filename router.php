@@ -8,6 +8,22 @@ if ($path !== '/') {
     $path = rtrim($path, '/');
 }
 
+$entryPoints = [
+    '/entrar' => 'login.php',
+    '/sair' => 'logout.php',
+    '/sitemap.xml' => 'sitemap.php',
+    '/blog/feed.xml' => 'blog/feed.php',
+    '/api/course-progress' => 'functions/course-progress.php',
+    '/api/clima' => 'functions/api-clima.php',
+    '/admin/entrar' => 'admin/login.php',
+    '/admin/sair' => 'admin/logout.php',
+    '/admin/painel' => 'admin/dashboard.php',
+];
+if (isset($entryPoints[$path])) {
+    require __DIR__ . '/' . $entryPoints[$path];
+    return;
+}
+
 $route = $routes[$path] ?? null;
 if (!$route) {
     if (preg_match("#^\/blog\/([a-z0-9-]+)$#", $path, $matches)) {

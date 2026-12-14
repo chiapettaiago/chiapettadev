@@ -14,6 +14,7 @@ if (!Auth::hasPermission('author')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -148,7 +149,7 @@ if (!$editId && !$isNew) {
     <html lang="pt-BR">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title>Páginas | CMS ChiapettaDev</title>
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -341,9 +342,10 @@ if (!$editId && !$isNew) {
                 }
             }
         </style>
-        <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+        <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-    <body>
+    <body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="container">
             <div class="header">
@@ -373,7 +375,7 @@ if (!$editId && !$isNew) {
                         </thead>
                         <tbody>
                             <?php foreach ($pages as $p): ?>
-                                <tr>
+                                <tr data-status="<?= htmlspecialchars($p['status']) ?>">
                                     <td>
                                         <strong><?= htmlspecialchars($p['title']) ?></strong><br>
                                         <small style="color: var(--text-muted);">
@@ -382,7 +384,7 @@ if (!$editId && !$isNew) {
                                     </td>
                                     <td>
                                         <span class="badge badge-<?= $p['status'] ?>">
-                                            <?= ucfirst($p['status']) ?>
+                                            <?= htmlspecialchars(['published'=>'Publicada','draft'=>'Rascunho','scheduled'=>'Agendada'][$p['status']] ?? $p['status']) ?>
                                         </span>
                                     </td>
                                     <td>
@@ -402,6 +404,7 @@ if (!$editId && !$isNew) {
                                             </a>
                                             <?php if (!Page::isSystemSlug($p['slug'])): ?>
                                             <form method="POST" style="display: inline;" onsubmit="return confirm('Tem certeza que deseja deletar esta página?');">
+                                                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="page_id" value="<?= $p['id'] ?>">
                                                 <button type="submit" class="btn-small btn-delete">
@@ -436,7 +439,7 @@ if (!$editId && !$isNew) {
     <html lang="pt-BR">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title><?= $page ? 'Editar' : 'Nova' ?> Página | CMS ChiapettaDev</title>
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -884,15 +887,16 @@ if (!$editId && !$isNew) {
                 }
             }
         </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-    <body>
+    <body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="wp-editor-shell">
         <div class="wp-editor-header">
             <div>
                 <h1><?= $page ? 'Editar Página' : 'Nova Página' ?></h1>
-                <p class="wp-editor-note">Editor em estilo WordPress, com caixa de publicação e atributos laterais.</p>
+                <p class="wp-editor-note">Organize o texto, confira o endereço e defina quando publicar.</p>
             </div>
             <div class="wp-editor-header-actions">
                 <a href="/admin/paginas" class="btn-cancel">
@@ -908,6 +912,7 @@ if (!$editId && !$isNew) {
         <?php endif; ?>
 
         <form method="POST" action="" enctype="multipart/form-data" id="pageEditorForm">
+            <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
             <input type="hidden" name="action" value="<?= $page ? 'update' : 'create' ?>">
             <?php if ($page): ?>
                 <input type="hidden" name="page_id" value="<?= $page['id'] ?>">
@@ -1126,7 +1131,7 @@ if (!$editId && !$isNew) {
             <i class="fas fa-arrow-left"></i>Voltar à Lista de Páginas
         </a>
     </div>
-        <script src="https://cdn.tiny.cloud/1/vzv83v6j3ph3tx55wbjhbuz9i0qsr8mhfhigw0k0kq9qqyhr/tinymce/8/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
+        <script src="/admin/assets/tinymce-8.11.1/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
         <script src="/admin/assets/tinymce-media.js?v=20260603"></script>
         <script>
             const pageForm = document.getElementById('pageEditorForm');
@@ -1213,7 +1218,7 @@ if (!$editId && !$isNew) {
             tinymce.init({
                 selector: '#content',
                 height: 560,
-                menubar: 'file edit view insert format tools table help',
+                menubar: matchMedia('(max-width:768px)').matches ? false : 'file edit view insert format tools table',
                 plugins: 'anchor autolink charmap code codesample fullscreen image link lists media preview searchreplace table visualblocks wordcount',
                 toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table codesample blockquote | forecolor backcolor removeformat | code preview fullscreen',
                 toolbar_mode: 'sliding',
@@ -1221,11 +1226,11 @@ if (!$editId && !$isNew) {
                 forced_root_block: 'p',
                 newline_behavior: 'block',
                 keep_styles: false,
-                branding: false,
+                license_key: 'gpl',
                 promotion: false,
                 language: 'pt-BR',
-                skin: 'oxide-dark',
-                content_css: 'dark',
+                skin: 'oxide',
+                content_css: 'default',
                 automatic_uploads: true,
                 relative_urls: false,
                 remove_script_host: false,
@@ -1262,7 +1267,7 @@ if (!$editId && !$isNew) {
                         window.CMSMediaTools.openPicker('video/*', 'media', callback, meta);
                     }
                 },
-                content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.75; }'
+                content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.75; color: #172d2a; max-width: 740px; margin: 24px auto; padding: 0 18px; }'
             });
 
             function slugify(value) {

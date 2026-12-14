@@ -11,6 +11,7 @@ if (!Auth::hasPermission('admin')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -108,12 +109,12 @@ function backup_status_label($status) {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Backups | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" href="/images/favicon-apple.jpg" type="image/jpeg">
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
     <style>
         :root {
             --primary: #1a1a1a;
@@ -403,8 +404,9 @@ function backup_status_label($status) {
             }
         }
     </style>
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="backup-container">
         <div class="header">
@@ -423,6 +425,7 @@ function backup_status_label($status) {
         <div class="section">
             <h2><i class="fas fa-shield-halved"></i> Gerar backup</h2>
             <form method="POST" class="backup-actions">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="create_backup">
                 <button type="submit" class="btn-action">
                     <i class="fas fa-box-archive"></i> Criar backup agora
@@ -438,6 +441,7 @@ function backup_status_label($status) {
             <h2><i class="fab fa-google-drive"></i> Google Drive</h2>
             <div class="form-grid">
                 <form method="POST">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="save_settings">
                     <div class="form-group">
                         <label for="google_drive_folder_id">ID da pasta no Drive</label>
@@ -476,6 +480,7 @@ function backup_status_label($status) {
             <h2><i class="fas fa-rotate-left"></i> Restaurar backup</h2>
             <div class="form-grid">
                 <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="restore_uploaded">
                     <div class="form-group">
                         <label for="backup_file">Arquivo ZIP de backup</label>
@@ -537,6 +542,7 @@ function backup_status_label($status) {
                                                     <i class="fas fa-download"></i> Baixar
                                                 </a>
                                                 <form method="POST" onsubmit="return confirm('Restaurar este backup vai sobrescrever o conteúdo atual do site. Continuar?');">
+                                                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                                     <input type="hidden" name="action" value="restore_existing">
                                                     <input type="hidden" name="backup_id" value="<?= intval($backup['id']) ?>">
                                                     <input type="hidden" name="confirmed_restore" value="1">

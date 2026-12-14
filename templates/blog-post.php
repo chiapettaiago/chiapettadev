@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/reading.php';
 require_once __DIR__ . '/../admin/modules/Post.php';
 require_once __DIR__ . '/../admin/modules/SiteItem.php';
 
@@ -124,16 +125,19 @@ function blog_post_excerpt($text, $length = 160) {
 <main id="primary" class="py-5 blog-post-page">
     <section class="blog-post-hero" style="border-top: none;">
         <div class="container">
-            <div style="max-width: 820px;">
-                <p class="blog-post-kicker">Artigo publicado</p>
+            <div class="article-intro"><div>
+                <a href="/blog/" class="blog-post-kicker">← Todos os artigos</a>
                 <h1 class="blog-post-title"><?= htmlspecialchars($post['title']) ?></h1>
                 <div class="blog-post-meta">
+                    <span><?= reading_minutes($post['content']) ?> min de leitura</span>
                     <?php if (!empty($post['published_at'])): ?>
-                        <span>📅 <?= date('d/m/Y', strtotime($post['published_at'])) ?></span>
+                        <span><?= date('d/m/Y', strtotime($post['published_at'])) ?></span>
                     <?php endif; ?>
                     <?php if (!empty($post['author']['full_name'])): ?>
-                        <span>👤 <?= htmlspecialchars($post['author']['full_name']) ?></span>
+                        <span><?= htmlspecialchars($post['author']['full_name']) ?></span>
                     <?php endif; ?>
+                </div>
+                <a class="start-reading" href="#texto">Ir para o texto ↓</a>
                 </div>
                 <?php if (!empty($post['featured_image'])): ?>
                     <img src="<?= htmlspecialchars($post['featured_image']) ?>" alt="<?= htmlspecialchars($post['title']) ?>" class="blog-post-image">
@@ -142,16 +146,38 @@ function blog_post_excerpt($text, $length = 160) {
         </div>
     </section>
 
-    <section class="py-5">
-        <div class="container">
-            <article class="blog-post-content">
-                <div class="blog-post-body">
-                    <?= $post['content'] ?>
+    <section class="reader" id="texto" aria-label="Leitura">
+        <div class="reader-grid">
+            <aside class="reader-tools" hidden>
+                <div class="reader-controls" role="group" aria-label="Preferências de leitura">
+                    <button type="button" data-size="-1" aria-label="A− Diminuir texto">A−</button>
+                    <button type="button" data-size="1" aria-label="A+ Aumentar texto">A+</button>
+                    <button type="button" id="paper" aria-label="Usar fundo claro">Fundo claro</button>
                 </div>
+                <details id="chapter-list">
+                    <summary>Neste artigo</summary>
+                    <nav aria-label="Índice do artigo"></nav>
+                </details>
+                <a class="reader-top" href="#primary">↑ Voltar ao início</a>
+            </aside>
+            <article class="blog-post-content">
+                <div class="blog-post-body"><?= $post['content'] ?></div>
+                <div class="reader-end"><a href="/blog/">← Mais artigos</a><a href="#comentarios">Comentários ↓</a></div>
             </article>
         </div>
     </section>
+    <script defer src="/js/reader.js?v=<?= substr(hash_file('sha256',__DIR__.'/../js/reader.js'),0,16) ?>"></script>
 
+    <?php if (!empty($post['categories']) || !empty($post['tags'])): ?>
+    <nav class="container topics article-topics" aria-label="Mais artigos sobre estes assuntos">
+        <?php foreach ($post['categories'] as $category): ?>
+            <a href="/blog/?tema=<?= rawurlencode($category['slug']) ?>"><?= htmlspecialchars($category['name']) ?></a>
+        <?php endforeach; ?>
+        <?php foreach ($post['tags'] as $tag): ?>
+            <a href="/blog/?q=<?= rawurlencode($tag['name']) ?>">#<?= htmlspecialchars($tag['name']) ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
     <?php include __DIR__ . '/share-buttons.php'; ?>
 
     <?php $commentPostSlug = $post['slug']; include __DIR__ . '/comments.php'; ?>
@@ -160,7 +186,7 @@ function blog_post_excerpt($text, $length = 160) {
         <section class="py-5">
             <div class="container">
                 <div style="max-width: 820px;">
-                    <h2 style="margin-bottom: 2rem;">Artigos Relacionados</h2>
+                    <h2 style="margin-bottom: 2rem;">Continue lendo</h2>
                     <div class="blog-grid">
                         <?php foreach ($relatedPosts as $relatedPost): ?>
                             <div class="blog-card">
@@ -169,7 +195,7 @@ function blog_post_excerpt($text, $length = 160) {
                                         <img src="<?= htmlspecialchars($relatedPost['featured_image']) ?>" alt="<?= htmlspecialchars($relatedPost['title']) ?>" loading="lazy">
                                     </a>
                                 <?php endif; ?>
-                                <h3><?= htmlspecialchars($relatedPost['title']) ?></h3>
+                                <h3><a href="/blog/<?= rawurlencode($relatedPost['slug']) ?>/"><?= htmlspecialchars($relatedPost['title']) ?></a></h3>
                                 <p><?= htmlspecialchars(blog_post_excerpt($relatedPost['excerpt'] ?? $relatedPost['content'] ?? '', 170)) ?></p>
                                 <a href="/blog/<?= htmlspecialchars($relatedPost['slug']) ?>/">Continuar lendo →</a>
                             </div>
@@ -318,7 +344,7 @@ function blog_post_excerpt($text, $length = 160) {
 
             const articleTop = article.getBoundingClientRect().top + window.scrollY;
             const articleHeight = Math.max(article.offsetHeight, 1);
-            const readingPosition = window.scrollY + (window.innerHeight * 0.28);
+            const readingPosition = window.scrollY + window.innerHeight;
             const percentage = Math.min(100, Math.max(0, ((readingPosition - articleTop) / articleHeight) * 100));
             const roundedPercentage = Math.round(percentage);
             const remaining = Math.max(0, 100 - roundedPercentage);

@@ -5,12 +5,14 @@
 
 require_once __DIR__ . '/../db/config.php';
 require_once __DIR__ . '/modules/Auth.php';
+Auth::requireFormToken();
 
 if (Auth::isReaderOnly()) {
     header('Location: /');
     exit;
 }
 require_once __DIR__ . '/modules/Captcha.php';
+require_once __DIR__ . '/modules/AppwriteAuth.php';
 
 // Se já está autenticado como equipe do CMS, redirecionar para dashboard
 if (Auth::hasPermission('author')) {
@@ -22,7 +24,12 @@ if (Auth::hasPermission('author')) {
     exit;
 }
 
-$error = '';
+$error = match ($_GET['oauth_error'] ?? '') {
+    'restricted' => 'Use o e-mail Google de uma conta ativa da equipe do CMS.',
+    'state' => 'O login expirou. Tente novamente.',
+    '' => '',
+    default => 'Não foi possível entrar com Google. Tente novamente ou use sua senha.'
+};
 $success = '';
 
 if (isset($_GET['restricted'])) {
@@ -51,12 +58,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
         }
     }
 }
+// O fluxo administrativo tem estado próprio para não conflitar com o login público.
+$state = bin2hex(random_bytes(24));
+$_SESSION['cms_google'] = ['state' => $state, 'expires' => time() + 900];
+$googleLoginUrl = AppwriteAuth::oauthUrl(
+    'https://chiapettadev.me/auth/appwrite?cms=1&state=' . $state,
+    'https://chiapettadev.me/admin/entrar?oauth_error=failed'
+);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Admin - Login | ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="icon" href="/images/favicon-apple.jpg" type="image/jpeg">
@@ -227,13 +241,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
             }
         }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', __DIR__ . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('signin'); ?>
 </head>
-<body>
+<body class="cms-login<?= MOBILE_UI ? ' m-app m-signin' : '' ?>">
+<?php if (MOBILE_UI) { $mobileArea='signin'; include __DIR__.'/../mobile/views/shell.php'; } ?>
     <div class="login-container">
         <div class="login-header">
+            <img src="/images/favicon-apple.jpg" width="50" height="50" alt="">
             <h1>ChiapettaDev</h1>
-            <p>Painel Administrativo</p>
+            <p>Acesso ao painel editorial</p>
         </div>
 
         <?php if (!empty($error)): ?>
@@ -242,14 +259,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
             </div>
         <?php endif; ?>
 
-        <form method="POST" action="">
+        <?php if ($googleLoginUrl): ?>
+            <a href="<?= htmlspecialchars($googleLoginUrl, ENT_QUOTES) ?>" class="cms-google">
+                <span aria-hidden="true">G</span> Continuar com Google
+            </a>
+            <div class="cms-divider">ou use sua senha</div>
+        <?php endif; ?>
+
+        <form method="POST" action="/admin/entrar">
+            <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
             <input type="hidden" name="login" value="1">
 
             <div class="form-group">
                 <label for="username">Usuário</label>
                 <input 
                     type="text" 
-                    id="username" 
+                    id="username" autocomplete="username" 
                     name="username" 
                     placeholder="Digite seu usuário"
                     required
@@ -261,11 +286,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
                 <label for="password">Senha</label>
                 <input 
                     type="password" 
-                    id="password" 
+                    id="password" autocomplete="current-password" 
                     name="password" 
                     placeholder="Digite sua senha"
                     required
                 >
+                <button type="button" id="show-password" aria-controls="password">Mostrar senha</button>
             </div>
 
             <div class="captcha-box">
@@ -283,10 +309,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
                 </div>
             </div>
 
-            <button type="submit" class="btn-login">Entrar</button>
+            <button type="submit" class="btn-login">Entrar no painel</button>
         </form>
+        <a class="login-return" href="/">← Voltar ao site</a>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+        const toggle = document.getElementById('show-password');
+        const password = document.getElementById('password');
+        toggle.addEventListener('click', () => {
+            password.type = password.type === 'password' ? 'text' : 'password';
+            toggle.textContent = password.type === 'password' ? 'Mostrar senha' : 'Ocultar senha';
+        });
+    </script>
 </body>
 </html>

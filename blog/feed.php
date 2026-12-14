@@ -12,11 +12,11 @@ echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
 <title>Blog ChiapettaDev</title>
-<link>https://chiapetta.dev/blog/</link>
+<link>https://chiapettadev.me/blog/</link>
 <description>Artigos sobre desenvolvimento web, Python, Linux, inteligência artificial, carreira e tecnologia.</description>
 <language>pt-BR</language>
-<atom:link href="https://chiapetta.dev/blog/feed.xml" rel="self" type="application/rss+xml"/>
-<?php foreach ($posts as $post): $url = 'https://chiapetta.dev/blog/' . rawurlencode($post['slug'] ?? '') . '/'; ?>
+<atom:link href="https://chiapettadev.me/blog/feed.xml" rel="self" type="application/rss+xml"/>
+<?php foreach ($posts as $post): $url = 'https://chiapettadev.me/blog/' . rawurlencode($post['slug'] ?? '') . '/'; ?>
 <item>
 <title><?= feed_xml($post['title'] ?? '') ?></title>
 <link><?= feed_xml($url) ?></link>

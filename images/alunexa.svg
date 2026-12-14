@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480">
+  <rect width="960" height="480" fill="#f7f8f4"/>
+  <g transform="translate(384 100) scale(.375)">
+
+  <rect width="512" height="512" rx="112" fill="#246b43"/>
+  <path d="M102 205 256 126l154 79-154 79-154-79Z" fill="#f7f8f4"/>
+  <path d="M165 248v74c48 38 134 38 182 0v-74l-91 47-91-47Z" fill="#d8efad"/>
+  <path d="M410 207v99" fill="none" stroke="#e7c76a" stroke-linecap="round" stroke-width="15"/>
+  <circle cx="410" cy="322" r="18" fill="#e7c76a"/>
+  </g>
+  <text x="480" y="375" text-anchor="middle" font-family="Arial, sans-serif" font-size="72" font-weight="700" fill="#246b43">Alunexa</text>
+</svg>

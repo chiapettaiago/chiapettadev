@@ -13,6 +13,7 @@ if (!Auth::hasPermission('admin')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -117,7 +118,7 @@ foreach ($settings as $s) {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Configurações | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -310,9 +311,10 @@ foreach ($settings as $s) {
             }
         }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="container">
         <div class="header">
@@ -330,6 +332,7 @@ foreach ($settings as $s) {
             <h2><i class="fas fa-globe"></i> Configurações do Site</h2>
             
             <form method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="save_settings">
 
                 <div class="form-group">
@@ -384,8 +387,8 @@ foreach ($settings as $s) {
                         type="url" 
                         id="site_url" 
                         name="site_url"
-                        value="<?= htmlspecialchars($settingsArray['site_url'] ?? 'https://chiapettadev.tech') ?>"
-                        placeholder="https://chiapettadev.tech"
+                        value="<?= htmlspecialchars($settingsArray['site_url'] ?? 'https://chiapettadev.me') ?>"
+                        placeholder="https://chiapettadev.me"
                     >
                     <small>URL completa do seu site</small>
                 </div>
@@ -414,6 +417,7 @@ foreach ($settings as $s) {
         <div class="section">
             <h2><i class="fab fa-google"></i> Login com Google via Appwrite</h2>
             <form method="POST">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="save_appwrite">
                 <div class="form-group">
                     <label for="appwrite_endpoint">Endpoint do Appwrite</label>
@@ -426,7 +430,7 @@ foreach ($settings as $s) {
                     <label for="appwrite_project_id">ID do projeto</label>
                     <input type="text" id="appwrite_project_id" name="appwrite_project_id" required
                         value="<?= htmlspecialchars($settingsArray['appwrite_project_id'] ?? '') ?>" autocomplete="off">
-                    <small>No Appwrite, habilite Auth → Settings → Google e cadastre chiapettadev.tech como plataforma Web.</small>
+                    <small>No Appwrite, habilite Auth → Settings → Google e cadastre chiapettadev.me como plataforma Web.</small>
                 </div>
                 <div class="button-group">
                     <button type="submit" class="btn-submit"><i class="fas fa-save"></i> Salvar integração</button>
@@ -439,6 +443,7 @@ foreach ($settings as $s) {
             <h2><i class="fas fa-lock"></i> Alterar Senha</h2>
             
             <form method="POST">
+                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                 <input type="hidden" name="action" value="change_password">
 
                 <div class="form-group">

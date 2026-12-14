@@ -14,6 +14,7 @@ if (!Auth::hasPermission('author')) {
     header('Location: /admin/entrar');
     exit;
 }
+Auth::requireFormToken();
 
 $user = Auth::getCurrentUser();
 $message = '';
@@ -234,7 +235,7 @@ if (!$editId && !$isNew) {
     <html lang="pt-BR">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title>Posts | CMS ChiapettaDev</title>
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -448,9 +449,10 @@ if (!$editId && !$isNew) {
                 }
             }
         </style>
-        <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+        <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-    <body>
+    <body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="container">
             <div class="header">
@@ -480,7 +482,7 @@ if (!$editId && !$isNew) {
                         </thead>
                         <tbody>
                             <?php foreach ($autosaveDrafts as $draft): ?>
-                                <tr>
+                                <tr data-status="draft">
                                     <td>
                                         <strong><?= htmlspecialchars($draft['title']) ?></strong><br>
                                         <small style="color: var(--text-muted);">
@@ -500,9 +502,9 @@ if (!$editId && !$isNew) {
                                 </tr>
                             <?php endforeach; ?>
                             <?php foreach ($posts as $p): ?>
-                                <tr>
+                                <tr data-status="<?= htmlspecialchars($p['status']) ?>">
                                     <td>
-                                        <strong><?= htmlspecialchars($p['title']) ?></strong><br>
+                                        <a class="story-title" href="/admin/posts?edit=<?= (int)$p['id'] ?>"><?= htmlspecialchars($p['title']) ?></a><br>
                                         <small style="color: var(--text-muted);">
                                             /blog/<?= htmlspecialchars($p['slug']) ?>/
                                         </small>
@@ -530,6 +532,7 @@ if (!$editId && !$isNew) {
                                                     : 'Excluir o rascunho “' . $p['title'] . '”?',
                                                 JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT
                                             ), ENT_QUOTES, 'UTF-8') ?>);">
+                                                <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="post_id" value="<?= $p['id'] ?>">
                                                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -564,7 +567,7 @@ if (!$editId && !$isNew) {
     <html lang="pt-BR">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
         <title><?= $post ? 'Editar' : 'Novo' ?> Post | CMS ChiapettaDev</title>
         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -1035,10 +1038,11 @@ if (!$editId && !$isNew) {
                 }
             }
         </style>
-        <link rel="stylesheet" href="/admin/assets/admin.css?v=20260516">
+        <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
         <link rel="stylesheet" href="/admin/assets/post-editor.css?v=20260805e">
+<?php MobileUI::head('studio'); ?>
 </head>
-    <body>
+    <body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
     <?php include __DIR__ . '/../partials/sidebar.php'; ?>
     <div class="wp-editor-shell">
         <div class="wp-editor-header">
@@ -1078,6 +1082,7 @@ if (!$editId && !$isNew) {
         </div>
 
         <form method="POST" action="" enctype="multipart/form-data" id="postEditorForm">
+            <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
             <input type="hidden" name="action" value="<?= $post ? 'update' : 'create' ?>">
             <input type="hidden" name="autosave_token" id="autosaveToken" value="">
             <?php if ($post): ?>
@@ -1094,6 +1099,9 @@ if (!$editId && !$isNew) {
                         <div class="wp-metabox-body">
                             <div class="form-group">
                                 <label for="title">Título do Post *</label>
+                                <?php if (MOBILE_UI): ?>
+                                <textarea name="title" id="title" rows="1" placeholder="Título do post" enterkeyhint="next" required><?= htmlspecialchars($post['title'] ?? '') ?></textarea>
+                                <?php else: ?>
                                 <input
                                     type="text"
                                     id="title"
@@ -1103,6 +1111,7 @@ if (!$editId && !$isNew) {
                                     placeholder="Digite o título do post"
                                     required
                                 >
+                                <?php endif; ?>
                                 <div class="wp-slug-row">
                                     <span>Link permanente:</span>
                                     <code>/blog/<span id="slugPreview"><?= $post ? htmlspecialchars($post['slug']) : 'novo-post' ?></span>/</code>
@@ -1363,7 +1372,8 @@ if (!$editId && !$isNew) {
         </a>
     </div>
 
-        <script src="https://cdn.tiny.cloud/1/vzv83v6j3ph3tx55wbjhbuz9i0qsr8mhfhigw0k0kq9qqyhr/tinymce/8/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
+        <?php if (MOBILE_UI) include __DIR__ . "/../../mobile/views/writer.php"; ?>
+        <script src="/admin/assets/tinymce-8.11.1/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous"></script>
         <script src="/admin/assets/tinymce-media.js?v=20260603"></script>
         <script>
             const postForm = document.getElementById('postEditorForm');
@@ -1404,6 +1414,7 @@ if (!$editId && !$isNew) {
             let formDirty = false;
             let isLeaving = false;
             let autosaveTimer = null;
+            let editVersion = 0;
             let autosaveRequest = null;
             let recoveredPayload = null;
             const contentImages = <?= json_encode(array_map(function($image) {
@@ -1421,6 +1432,7 @@ if (!$editId && !$isNew) {
 
                 editorTabs.forEach(tab => {
                     tab.classList.toggle('active', tab.dataset.editorMode === mode);
+                    tab.setAttribute('aria-pressed',String(tab.dataset.editorMode === mode));
                 });
 
                 if (showText) {
@@ -1446,6 +1458,7 @@ if (!$editId && !$isNew) {
 
             editorTabs.forEach(tab => {
                 tab.addEventListener('click', function() {
+                    if (tab.dataset.editorMode === currentEditorMode) return;
                     setEditorMode(tab.dataset.editorMode || 'visual');
                 });
             });
@@ -1473,7 +1486,7 @@ if (!$editId && !$isNew) {
             tinymce.init({
                 selector: '#content',
                 height: 560,
-                menubar: 'file edit view insert format tools table help',
+                menubar: matchMedia('(max-width:768px)').matches ? false : 'file edit view insert format tools table',
                 plugins: 'anchor autolink charmap code codesample fullscreen image link lists media preview searchreplace table visualblocks wordcount',
                 toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image media table codesample blockquote | forecolor backcolor removeformat | code preview fullscreen',
                 toolbar_mode: 'sliding',
@@ -1486,11 +1499,20 @@ if (!$editId && !$isNew) {
                     toolbar: 'undo redo | blocks | bold italic | bullist numlist | link image | code',
                     toolbar_mode: 'scrolling'
                 },
-                branding: false,
+                <?php if (MOBILE_UI): ?>
+                ...{
+                    menubar: false, statusbar: false, resize: false,
+                    toolbar: postWriter.toolbar, toolbar_mode: 'sliding',
+                    mobile: {menubar:false, toolbar:postWriter.toolbar, toolbar_mode:'sliding'},
+                    placeholder: 'Comece a escrever…', browser_spellcheck: true,
+                    content_css: 'default'
+                },
+                <?php endif; ?>
+                license_key: 'gpl',
                 promotion: false,
                 language: 'pt-BR',
-                skin: 'oxide-dark',
-                content_css: 'dark',
+                skin: 'oxide',
+                content_css: 'default',
                 automatic_uploads: true,
                 relative_urls: false,
                 remove_script_host: false,
@@ -1512,6 +1534,7 @@ if (!$editId && !$isNew) {
                 },
                 init_instance_callback: function(editor) {
                     setEditorMode('visual');
+                    window.postWriter?.resize();
                     updateContentMetrics(editor.getContent({ format: 'text' }));
                     editor.on('input change undo redo', function() {
                         markFormDirty();
@@ -1532,7 +1555,7 @@ if (!$editId && !$isNew) {
                         window.CMSMediaTools.openPicker('video/*', 'media', callback, meta);
                     }
                 },
-                content_style: 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.75; }'
+                content_style: window.postWriter ? 'body {font:18px/1.72 system-ui;color:#18322e;margin:16px 19px;overflow-wrap:anywhere} p{margin:0 0 1em} h2,h3{line-height:1.25} img,video{max-width:100%;height:auto} pre{white-space:pre-wrap} blockquote{border-left:3px solid #078061;padding-left:14px;margin-left:0}' : 'body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.75; color: #172d2a; max-width: 740px; margin: 24px auto; padding: 0 18px; }'
             });
 
             function slugify(value) {
@@ -1574,6 +1597,7 @@ if (!$editId && !$isNew) {
             }
 
             function markFormDirty() {
+                editVersion++;
                 scheduleAutosave();
                 if (!formDirty) {
                     formDirty = true;
@@ -1660,6 +1684,7 @@ if (!$editId && !$isNew) {
                 if (autosaveRequest) {
                     autosaveRequest.abort();
                 }
+                const version = editVersion;
                 const requestController = new AbortController();
                 autosaveRequest = requestController;
                 saveState.classList.add('is-dirty');
@@ -1691,6 +1716,11 @@ if (!$editId && !$isNew) {
                         throw new Error(result.message || 'Falha no autosave');
                     }
 
+                    if (requestController.signal.aborted) return;
+                    if (version !== editVersion) {
+                        saveState.textContent = "Alterações não salvas";
+                        return;
+                    }
                     formDirty = false;
                     saveState.classList.remove('is-dirty');
                     saveState.innerHTML = `<i class="fas fa-cloud-check"></i> Salvo automaticamente às ${escapeHtml(result.saved_at || '')}`;
@@ -1712,6 +1742,7 @@ if (!$editId && !$isNew) {
             function applyRecoveredPayload(payload, shouldMarkDirty = true) {
                 if (!payload) return;
                 titleField.value = payload.title || '';
+                window.postWriter?.resize();
                 slugField.value = payload.slug || '';
                 contentField.value = payload.content || '';
                 excerptField.value = payload.excerpt || '';
@@ -1763,7 +1794,7 @@ if (!$editId && !$isNew) {
                     const serverTime = serverUpdatedAt
                         ? Date.parse(serverUpdatedAt.replace(' ', 'T') + '-03:00')
                         : 0;
-                    if (requestedAutosaveToken && postId === 0) {
+                    if (requestedAutosaveToken && postId === 0 && !editVersion) {
                         recoveredPayload = result.autosave.payload;
                         applyRecoveredPayload(recoveredPayload, false);
                         return;
@@ -2015,8 +2046,9 @@ if (!$editId && !$isNew) {
                     : (editor ? editor.getContent({ format: 'text' }).trim() : contentField.value.trim());
 
                 if (!plainText) {
+                    window.postWriter?.write();
                     event.preventDefault();
-                    if (editor) {
+                    if (editor && currentEditorMode !== 'text') {
                         editor.focus();
                     } else {
                         contentField.focus();

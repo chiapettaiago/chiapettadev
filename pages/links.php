@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/../admin/modules/Auth.php';
 require_once __DIR__ . '/../admin/modules/Post.php';
 require_once __DIR__ . '/../admin/modules/SiteItem.php';
 
@@ -13,7 +14,7 @@ try {
     error_log('Links: não foi possível carregar o post mais recente: ' . $exception->getMessage());
 }
 
-$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.tech');
+$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.me');
 $pageUrl = $siteBaseUrl . '/links';
 $profileImage = $siteBaseUrl . '/images/profile.jpg';
 $links = [
@@ -23,7 +24,7 @@ $links = [
     ['label' => 'LinkedIn', 'description' => 'Experiência profissional e conexões', 'url' => 'https://www.linkedin.com/in/chiapettaiago', 'badge' => 'LinkedIn'],
     ['label' => 'GitHub', 'description' => 'Código, estudos e projetos publicados', 'url' => 'https://github.com/chiapettaiago', 'badge' => 'GitHub'],
     ['label' => 'Leia o blog', 'description' => 'Artigos sobre desenvolvimento, Python e Linux', 'url' => '/blog/', 'badge' => 'Blog'],
-    ['label' => 'Envie um e-mail', 'description' => 'iagochiapetta@gmail.com', 'url' => 'mailto:iagochiapetta@gmail.com', 'badge' => 'E-mail'],
+    ['label' => 'Envie um e-mail', 'description' => 'iago.chiapetta@chiapettadev.me', 'url' => 'mailto:iago.chiapetta@chiapettadev.me', 'badge' => 'E-mail'],
 ];
 $managedLinks = SiteItem::getPublishedBySection('link');
 if ($managedLinks) {
@@ -51,7 +52,7 @@ if ($managedLinks) {
         gtag("config", "G-2MY42MNGZ0");
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Links de Iago Chiapetta | Desenvolvedor Full Stack</title>
     <meta name="description" content="Redes sociais, contato, serviços, projetos e artigos de Iago Filgueiras Chiapetta, desenvolvedor Full Stack.">
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -109,8 +110,10 @@ if ($managedLinks) {
         (max-width:480px){.page{width:min(100% - 1.15rem,680px);padding-top:2rem}.link-card{gap:.75rem;padding:.85rem}.mark{width:42px;height:42px;border-radius:12px}.copy span{font-size:.78rem}}
         @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
     </style>
+<?php MobileUI::head('links'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-links' : '' ?>">
+<?php if (MOBILE_UI) { $mobileArea='links'; include __DIR__.'/../mobile/views/shell.php'; } ?>
 <main class="page">
     <header class="profile">
         <div class="avatar-wrap">
@@ -164,7 +167,7 @@ if ($managedLinks) {
         <?php endforeach; ?>
     </section>
 
-    <a class="home-link" href="/">Visitar chiapettadev.tech</a>
+    <a class="home-link" href="/">Visitar chiapettadev.me</a>
     <footer>© <?= date('Y') ?> Iago Filgueiras Chiapetta</footer>
 </main>
 </body>

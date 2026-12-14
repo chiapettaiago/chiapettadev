@@ -32,7 +32,7 @@ class Image {
 
             // Gerar nome único para arquivo
             $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $filename = uniqid('img_') . '.' . strtolower($extension);
+            $filename = 'img_' . bin2hex(random_bytes(16)) . '.' . strtolower($extension);
             $filepath = UPLOADS_PATH . $filename;
 
             // Criar diretório se não existir
@@ -129,6 +129,10 @@ class Image {
             return ['success' => false, 'message' => 'O arquivo não contém uma imagem válida'];
         }
 
+        $expected = ['jpeg'=>'image/jpeg','jpg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp','gif'=>'image/gif'];
+        if (($imageInfo['mime'] ?? '') !== $mimeType || ($expected[$extension] ?? '') !== $mimeType) {
+            return ['success'=>false, 'message'=>'O formato da imagem não corresponde à extensão.'];
+        }
         return ['success' => true, 'mime_type' => $mimeType];
     }
 

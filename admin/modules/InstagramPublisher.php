@@ -200,7 +200,7 @@ class InstagramPublisher {
         }
 
         $setting = Database::getInstance()->selectOne('settings', "`key` = ?", ['site_url']);
-        $base = rtrim((string) ($setting['value'] ?? 'https://chiapetta.dev'), '/');
+        $base = rtrim((string) ($setting['value'] ?? 'https://chiapettadev.me'), '/');
         return $base . '/' . ltrim($path, '/');
     }
 

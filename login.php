@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/admin/modules/Auth.php';
+Auth::requireFormToken();
 require_once __DIR__ . '/admin/modules/Captcha.php';
 require_once __DIR__ . '/admin/modules/AppwriteAuth.php';
 
@@ -16,7 +17,7 @@ if (Auth::isAuthenticated() && $_SERVER['REQUEST_METHOD'] !== 'POST') {
 $error = '';
 $activeTab = $_POST['action'] ?? $_GET['action'] ?? 'login';
 $appwriteConfig = AppwriteAuth::config();
-$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.tech');
+$siteBaseUrl = (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)) ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'chiapettadev.me');
 $_SESSION['appwrite_redirect'] = $redirect;
 $oauthState = bin2hex(random_bytes(24));
 $_SESSION['appwrite_oauth_state'] = $oauthState;
@@ -93,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <form id="login-panel" class="reader-form <?= $activeTab === 'register' ? 'is-hidden' : '' ?>" method="POST">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="login">
                     <input type="hidden" name="redirect" value="<?= htmlspecialchars($redirect) ?>">
 
@@ -111,6 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </form>
 
                 <form id="register-panel" class="reader-form <?= $activeTab === 'register' ? '' : 'is-hidden' ?>" method="POST">
+                    <input type="hidden" name="_form_token" value="<?= Auth::formToken() ?>">
                     <input type="hidden" name="action" value="register">
                     <input type="hidden" name="redirect" value="<?= htmlspecialchars($redirect) ?>">
 

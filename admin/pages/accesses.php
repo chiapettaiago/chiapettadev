@@ -30,7 +30,7 @@ function access_page_url($page, $period) {
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Acessos | CMS ChiapettaDev</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -78,9 +78,10 @@ function access_page_url($page, $period) {
         @media(max-width:768px){ .container{padding:1rem}.page-header{align-items:stretch;flex-direction:column}.filter{justify-content:space-between}.stats,.charts{grid-template-columns:1fr}.charts .panel:last-child{grid-column:auto}.chart-main{height:320px}.chart-small{height:360px} }
         @media(max-width:420px){ .panel{padding:1rem}.chart-main{height:300px}.chart-small{height:340px}.panel h2{font-size:1rem} }
     </style>
-    <link rel="stylesheet" href="/admin/assets/admin.css?v=20260805e">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= substr(hash_file('sha256', dirname(__DIR__) . '/assets/admin.css'), 0, 16) ?>">
+<?php MobileUI::head('studio'); ?>
 </head>
-<body>
+<body class="<?= MOBILE_UI ? ' m-app m-studio' : '' ?>">
 <?php include __DIR__ . '/../partials/sidebar.php'; ?>
 <div class="container">
     <header class="page-header">
@@ -152,7 +153,7 @@ function access_page_url($page, $period) {
     </section>
 </div>
 <?php include __DIR__ . '/../partials/sidebar-close.php'; ?>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="<?= MOBILE_UI ? MobileUI::asset('chart-4.4.7.js') : 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js' ?>" ></script>
 <script>
 const palette = ['#00d9a3','#38bdf8','#a78bfa','#fbbf24','#fb7185','#34d399','#60a5fa','#f472b6'];
 const chartText = '#334155';

@@ -3,6 +3,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
+RewriteRule ^(?:mobile/(?:views|src|bootstrap\.php)|MOBILE\.md|admin/uploads/.*\.php) - [R=404,L,NC]
 
 # Bloqueio de áreas internas.
 RewriteRule ^(?:db|templates|sqls|backups|config|pages|admin/(?:modules|pages|partials))(?:/|$) - [R=404,L,NC]
